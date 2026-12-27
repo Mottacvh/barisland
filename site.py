@@ -1,5 +1,5 @@
 """Monta index.html, en/index.html e sitemap.xml. Para mudar um texto do site, mude aqui e rode: python site.py"""
-import json
+import json, hashlib
 B = 'https://mottacvh.github.io/barisland/'; G = 'https://github.com/Mottacvh/barisland'; Z = G + '/releases/latest/download/BarIsland.zip'
 IC = {
  'painel': '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', 'ilha': '<rect x="3" y="8" width="18" height="8" rx="4"/>',
@@ -40,6 +40,10 @@ EN = dict(PT, lang='en', url=B + 'en/', r='../', outra='../', outraL='pt-BR', ou
  ft='Common questions', fq=[('Can I go back to the original taskbar?', 'Yes. Right-click the bar and choose “Voltar para a barra do Windows”. To remove the app, open Geral and click “Desinstalar o BarIsland”.'), ('Does it send my data?', 'No. Notes and settings stay on your computer.'), ('Does it work on Windows 10?', 'No. It was made for 64-bit Windows 11.'), ('How do I update?', 'Close BarIsland, download the new zip and replace the folder. Your settings are kept.'), ('I found a bug. Where do I report it?', 'On the GitHub project page, under “Issues”.')],
  fim='Like your bar? Take it to Windows', ver='See the code', rod='BarIsland is an independent open source project (MIT license), not affiliated with Microsoft.')
 
+# O endereço muda junto com o conteúdo, para o navegador não misturar página nova com visual antigo guardado
+def versao(arq):
+    return arq + '?v=' + hashlib.sha256(open(arq, encoding='utf-8').read().encode()).hexdigest()[:8]
+
 def morros():
     return '<svg class="morros" viewBox="0 0 1440 500" preserveAspectRatio="none" aria-hidden="true"><path class="m1" d="M-9 210C190 90 340 80 560 170s420 90 889-70v409H-9z"/><path class="m2" d="M-9 300c250-100 470-80 729 0s480 40 729-80v289H-9z"/><path class="m3" d="M-9 390c300-80 520-10 809 0s460-50 649-100v219H-9z"/><path class="m4" d="M-9 460c400-50 900 20 1458-40v89H-9z"/></svg>'
 
@@ -74,7 +78,7 @@ def pagina(x):
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#07080e">
 <link rel="icon" href="{r}codigo/icone.ico">
-<link rel="stylesheet" href="{r}site.css">
+<link rel="stylesheet" href="{r}{versao('site.css')}">
 <script type="application/ld+json">{ld}</script>
 </head>
 <body data-borda="baixo">
@@ -96,7 +100,7 @@ def pagina(x):
 </main>
 <footer class="faixa fim">{morros()}<div class="meio"><h2>{x['fim']}</h2><a class="bt" href="{Z}">{x['baixar']}</a><a class="bt leve" href="{G}">{x['ver']}</a><p>{x['rod']}</p></div></footer>
 <nav class="dock" aria-label="{x['navL']}"><div class="fundo"></div><div class="borda"></div><ul>{nav}<li class="hora"><b></b><span></span></li></ul></nav>
-<script src="{r}site.js"></script>
+<script src="{r}{versao('site.js')}"></script>
 </body>
 </html>
 '''

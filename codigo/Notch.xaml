@@ -14,7 +14,8 @@
             <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>
           </TextBlock>
         </DockPanel>
-        <Grid x:Name="Cheio" Width="560" Height="280" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top">
+        <!-- Canvas não corta o conteúdo enquanto a ilha ainda está menor que ele -->
+        <Canvas Width="0" Height="0" HorizontalAlignment="Center" VerticalAlignment="Top"><Grid x:Name="Cheio" Width="560" Height="280" Visibility="Hidden" Canvas.Left="-280">
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,8">
             <RadioButton x:Name="Aba0" Content="Música" Style="{StaticResource Escolha}" Checked="Aba"/>
@@ -96,7 +97,7 @@
             <UniformGrid x:Name="Medidores" Columns="4"/>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0"><WrapPanel x:Name="Atalhos"/></ScrollViewer>
           </Grid>
-        </Grid>
+        </Grid></Canvas>
 
         <StackPanel x:Name="Aviso" Width="480" Height="130" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
           <TextBlock x:Name="AvisoTxt" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,22,0,12" MaxHeight="50"/>

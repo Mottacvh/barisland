@@ -35,7 +35,6 @@ public partial class Notch : Window
     bool aberto, fino, lendoMusica, mexendoSom, avisouBateria;
     Action adiar;
     int aba;
-    double larg = 230, alt = 30;
     int minutos = 5;
     DateTime? fimTimer;
     DateTime leuMusica;
@@ -102,20 +101,92 @@ public partial class Notch : Window
     }
 
     // ---------- abrir e fechar ----------
+    // Cada valor anda como uma mola: se o alvo muda no meio do caminho, ele segue do ponto e da velocidade em que está
+    class Mola
+    {
+        public double X, V, Alvo;
+        public void Andar(double dt, double rapidez, double freio)
+        {
+            V += (rapidez * rapidez * (Alvo - X) - 2 * freio * rapidez * V) * dt;
+            X += V * dt;
+        }
+        public bool Parou(double folga) => Math.Abs(Alvo - X) < folga && Math.Abs(V) < folga * 20;
+        public void Chegar() { X = Alvo; V = 0; }
+    }
+    readonly Mola mLarg = new(), mAlt = new(), mCanto = new(), mCheio = new(), mMini = new() { X = 1 }, mAviso = new();
+    readonly ScaleTransform escala = new(1, 1);
+    bool mexendo, lerDepois, avisoAntes;
+    TimeSpan ultimoQuadro;
+
     void Animar()
     {
         bool aviso = Aviso.Visibility == Visibility.Visible;
         double w = aviso ? 500 : aberto ? 560 : fino ? 130 : cfg.NotchLargura, h = aviso ? 130 : aberto ? 280 : fino ? 6 : cfg.NotchAltura;
-        Mini.Visibility = aviso || aberto || fino ? Visibility.Collapsed : Visibility.Visible;
-        Cheio.Visibility = aberto && !aviso ? Visibility.Visible : Visibility.Collapsed;
-        double r = Math.Min(h / 2, cfg.NotchCanto * 0.4);
+        mLarg.Alvo = w; mAlt.Alvo = h; mCanto.Alvo = Math.Min(h / 2, cfg.NotchCanto * 0.4);
+        mCheio.Alvo = aberto && !aviso ? 1 : 0;
+        mMini.Alvo = aviso || aberto || fino ? 0 : 1;
+        mAviso.Alvo = aviso ? 1 : 0;
+        if (aviso && !avisoAntes) mAviso.X = 0;
+        avisoAntes = aviso;
+        Cheio.IsHitTestVisible = mCheio.Alvo == 1;
+        if (mLarg.X == 0) { foreach (var m in Molas()) m.Chegar(); Desenhar(); return; } // primeira vez: sem movimento
+        if (mexendo || Molas().All(m => m.X == m.Alvo)) return;
+        mexendo = true;
+        ultimoQuadro = TimeSpan.Zero;
+        // Durante o movimento o conteúdo vira uma imagem pronta, em vez de ser redesenhado a cada quadro
+        Cheio.RenderTransformOrigin = new Point(0.5, 0); Cheio.RenderTransform = escala;
+        Cheio.CacheMode = new BitmapCache(VisualTreeHelper.GetDpi(this).DpiScaleX);
+        CompositionTarget.Rendering += Quadro;
+    }
+
+    Mola[] Molas() => new[] { mLarg, mAlt, mCanto, mCheio, mMini, mAviso };
+
+    void Quadro(object s, EventArgs e)
+    {
+        var agora = ((RenderingEventArgs)e).RenderingTime;
+        if (agora == ultimoQuadro) return;
+        double dt = ultimoQuadro == TimeSpan.Zero ? 1 / 60.0 : Math.Min((agora - ultimoQuadro).TotalSeconds, 0.05);
+        ultimoQuadro = agora;
+        bool abrindo = mAlt.Alvo > 100;
+        const int passos = 8;
+        for (int i = 0; i < passos; i++)
+        {
+            double d = dt / passos;
+            // Abrindo passa um tiquinho do ponto e volta; fechando chega direto
+            foreach (var m in new[] { mLarg, mAlt }) m.Andar(d, abrindo ? 15 : 17, abrindo ? 0.78 : 1);
+            mCanto.Andar(d, 17, 1);
+            mCheio.Andar(d, abrindo ? 13 : 30, 1);
+            mMini.Andar(d, abrindo ? 30 : 13, 1);
+            mAviso.Andar(d, 13, 1);
+        }
+        if (mLarg.Parou(0.3) && mAlt.Parou(0.3) && mCanto.Parou(0.2) && mCheio.Parou(0.01) && mMini.Parou(0.01) && mAviso.Parou(0.01))
+        {
+            foreach (var m in Molas()) m.Chegar();
+            CompositionTarget.Rendering -= Quadro;
+            mexendo = false;
+            Desenhar();
+            Cheio.CacheMode = null;
+            if (lerDepois) { lerDepois = false; Tique(); }
+            return;
+        }
+        Desenhar();
+    }
+
+    void Desenhar()
+    {
+        Ilha.Width = Math.Clamp(mLarg.X, 1, Width); Ilha.Height = Math.Clamp(mAlt.X, 1, Height);
+        double r = Math.Max(0, Math.Min(mCanto.X, Ilha.Height / 2));
         Ilha.CornerRadius = new CornerRadius(0, 0, r, r);
-        if (w == larg && h == alt) return;
-        larg = w; alt = h;
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var t = TimeSpan.FromMilliseconds(220);
-        Ilha.BeginAnimation(WidthProperty, new DoubleAnimation(w, t) { EasingFunction = ease });
-        Ilha.BeginAnimation(HeightProperty, new DoubleAnimation(h, t) { EasingFunction = ease });
+        static void Por(UIElement e, double o)
+        {
+            o = Math.Clamp(o, 0, 1);
+            var v = o < 0.01 ? Visibility.Hidden : Visibility.Visible; // Hidden deixa o conteúdo já medido, pronto para abrir
+            if (e.Visibility != v) e.Visibility = v;
+            e.Opacity = o;
+        }
+        Por(Cheio, mCheio.X); Por(Mini, mMini.X);
+        Aviso.Opacity = Math.Clamp(mAviso.X, 0, 1);
+        escala.ScaleX = escala.ScaleY = 0.9 + 0.1 * Math.Clamp(mCheio.X, 0, 1);
     }
 
     /// <summary>Aplica tamanho, cantos e cor escolhidos no painel.</summary>
@@ -186,6 +257,8 @@ public partial class Notch : Window
         if (novoFino != fino) { fino = novoFino; Animar(); }
         if (mostrar && hwnd != IntPtr.Zero && !Teste) Barra.SetWindowPos(hwnd, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
 
+        // Ler música e sistema no meio do movimento faz ele engasgar
+        if (mexendo) { lerDepois = true; return; }
         // Aberto lê sempre; fechado, a cada 3 segundos
         if (aberto || ((cfg.NotchAtivo || cfg.ModoCor == "musica") && (agora - leuMusica).TotalSeconds >= 3)) { leuMusica = agora; _ = LerMusica(); }
         if (aberto && aba == 3) LerSistema();

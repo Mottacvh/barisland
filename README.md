@@ -1,14 +1,14 @@
-![BarIsland](imagens/capa.png)
+![BarIsland, programa para personalizar a barra de tarefas do Windows 11](imagens/capa.png)
 
-# BarIsland
+# BarIsland: personalize a barra de tarefas do Windows 11
 
 **Português** | [English](README.en.md)
 
-Uma barra de tarefas personalizável para o Windows 11, com notch ou ilha dinâmica no topo da tela.
+Programa grátis e de código aberto para **personalizar a barra de tarefas do Windows 11**: mude a cor, deixe transparente, arredonde os cantos, centralize, coloque efeitos e mova para qualquer lado da tela. Também traz um **notch** ou uma **ilha dinâmica (Dynamic Island) para Windows**, com música, relógio, timer e notas.
 
-![Barra](imagens/barra.png)
+![Barra de tarefas do Windows 11 arredondada](imagens/barra.png)
 
-![Painel](imagens/painel.png)
+![Painel para personalizar a barra de tarefas](imagens/painel.png)
 
 ## O que faz
 
@@ -29,7 +29,7 @@ Uma barra de tarefas personalizável para o Windows 11, com notch ou ilha dinâm
 - Sombra ou neon em volta da barra, reflexo de luz e contorno arco-íris
 - Três jeitos de aparecer e sumir, com a velocidade que você quiser
 
-![Efeitos](imagens/efeitos.png)
+![Efeitos da barra: confete, onda e neon](imagens/efeitos.png)
 
 **Notch**
 - Música, com capa, controles e volume
@@ -42,7 +42,7 @@ Uma barra de tarefas personalizável para o Windows 11, com notch ou ilha dinâm
 - Mostra a capa da música, ondas em movimento e o tempo do timer ao lado da hora
 - Cresce sozinha ao trocar de música, mudar o volume e ligar ou tirar o carregador
 
-![Ilha dinâmica](imagens/ilha.png)
+![Ilha dinâmica no Windows 11](imagens/ilha.png)
 
 ![Notch](imagens/notch.png)
 

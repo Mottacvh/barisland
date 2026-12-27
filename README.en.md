@@ -1,14 +1,14 @@
-![BarIsland](imagens/capa.png)
+![BarIsland, a Windows 11 taskbar customizer](imagens/capa.png)
 
-# BarIsland
+# BarIsland: Windows 11 taskbar customizer with a Dynamic Island
 
 [Português](README.md) | **English**
 
-A customizable taskbar for Windows 11, with a notch or a dynamic island at the top of the screen. The app itself is in Brazilian Portuguese only, for now.
+Free and open source app to **customize the Windows 11 taskbar**: change its color, make it transparent, round the corners, turn it into a floating dock, add effects and move it to any side of the screen. It also brings a **notch** or a **Dynamic Island to Windows**, with music, clock, timer and notes. The app itself is in Brazilian Portuguese only, for now.
 
-![Taskbar](imagens/barra.png)
+![Rounded Windows 11 taskbar](imagens/barra.png)
 
-![Settings](imagens/painel.png)
+![Taskbar customization settings](imagens/painel.png)
 
 ## Features
 
@@ -24,13 +24,13 @@ A customizable taskbar for Windows 11, with a notch or a dynamic island at the t
 - On click: jump, pulse, spin or confetti
 - Shadow, neon, light sweep and rainbow border
 
-![Effects](imagens/efeitos.png)
+![Taskbar effects: confetti, wave and neon](imagens/efeitos.png)
 
 **Notch or dynamic island**
 - Music controls, clock, stopwatch, timer, notes, reminders and system usage
 - The island grows by itself when the song or the volume changes, or when you plug in the charger
 
-![Dynamic island](imagens/ilha.png)
+![Dynamic Island on Windows 11](imagens/ilha.png)
 
 ## Install
 

@@ -125,6 +125,9 @@ public class Config
     public bool NormalMaximizada { get; set; } // volta ao padrão quando há janela maximizada
     public string Cor2 { get; set; } = "#DB2777"; // segunda cor do degradê
     public List<Estilo> Estilos { get; set; } = new();
+    public string NotchEstilo { get; set; } = "notch"; // notch, ilha
+    public int IlhaDistancia { get; set; } = 8;
+    public bool IlhaAvisos { get; set; } = true;
     public int NotchLargura { get; set; } = 230;
     public int NotchAltura { get; set; } = 30;
     public int NotchCanto { get; set; } = 55;

@@ -1,5 +1,5 @@
 <Window x:Class="MinhaBarra.Notch" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Notch" Width="580" Height="300"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Notch" Width="580" Height="340"
         WindowStyle="None" AllowsTransparency="True" Background="{x:Null}" ResizeMode="NoResize" ShowInTaskbar="False"
         ShowActivated="False" Topmost="True" Foreground="White" FontFamily="Segoe UI" FontSize="13">
   <Grid>
@@ -13,6 +13,29 @@
             <!-- Sem texto, some junto com a margem para a hora ficar no meio exato -->
             <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>
           </TextBlock>
+        </DockPanel>
+        <Grid x:Name="MiniIlha" Margin="7,0" Height="28" VerticalAlignment="Top" Visibility="Hidden">
+          <Border x:Name="CapaMini" CornerRadius="5" Background="{StaticResource Caixa}" HorizontalAlignment="Left" VerticalAlignment="Center" Width="18" Height="18">
+            <Grid><TextBlock x:Name="SimboloMini" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Border CornerRadius="5"><Border.Background><ImageBrush x:Name="CapaMiniImg" Stretch="UniformToFill"/></Border.Background></Border></Grid>
+          </Border>
+          <TextBlock x:Name="HoraIlha" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <TextBlock x:Name="ContaMini" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0" FontWeight="SemiBold" Foreground="#FBBF24"/>
+          <StackPanel x:Name="OndasMini" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
+        </Grid>
+        <DockPanel x:Name="PainelRapido" Width="318" Height="58" HorizontalAlignment="Center" VerticalAlignment="Top" Visibility="Hidden">
+          <Border x:Name="CapaRapido" DockPanel.Dock="Left" Width="40" Height="40" Margin="12,0,0,0" CornerRadius="9" Background="{StaticResource Caixa}">
+            <Grid><TextBlock Text="♪" FontSize="18" Foreground="#77777F" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Border CornerRadius="9"><Border.Background><ImageBrush x:Name="CapaRapidoImg" Stretch="UniformToFill"/></Border.Background></Border></Grid>
+          </Border>
+          <TextBlock x:Name="RapidoSimbolo" DockPanel.Dock="Left" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Margin="16,0,0,0" VerticalAlignment="Center"/>
+          <StackPanel x:Name="OndasRapido" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,18,0"/>
+          <TextBlock x:Name="RapidoTexto" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,18,0"/>
+          <StackPanel VerticalAlignment="Center" Margin="12,0">
+            <TextBlock x:Name="RapidoTitulo" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="RapidoArtista" FontSize="12" Foreground="{StaticResource Suave}" TextTrimming="CharacterEllipsis"/>
+            <ProgressBar x:Name="RapidoNivel" Maximum="100"/>
+          </StackPanel>
         </DockPanel>
         <!-- Canvas não corta o conteúdo enquanto a ilha ainda está menor que ele -->
         <Canvas Width="0" Height="0" HorizontalAlignment="Center" VerticalAlignment="Top"><Grid x:Name="Cheio" Width="560" Height="280" Visibility="Hidden" Canvas.Left="-280">

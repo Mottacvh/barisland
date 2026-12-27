@@ -50,6 +50,7 @@ public partial class Notch : Window
     {
         cfg = c; barra = b;
         InitializeComponent();
+        PrepararIlha();
         paginas = new[] { P0, P1, P2, P3 };
         string[] nomes = { "CPU", "Memória", "Bateria", "Disco C:" };
         for (int i = 0; i < 4; i++)
@@ -113,7 +114,7 @@ public partial class Notch : Window
         public bool Parou(double folga) => Math.Abs(Alvo - X) < folga && Math.Abs(V) < folga * 20;
         public void Chegar() { X = Alvo; V = 0; }
     }
-    readonly Mola mLarg = new(), mAlt = new(), mCanto = new(), mCheio = new(), mMini = new() { X = 1 }, mAviso = new();
+    readonly Mola mLarg = new(), mAlt = new(), mCanto = new(), mCheio = new(), mMini = new() { X = 1 }, mAviso = new(), mDist = new(), mRapido = new();
     readonly ScaleTransform escala = new(1, 1);
     bool mexendo, lerDepois, avisoAntes;
     TimeSpan ultimoQuadro;
@@ -121,10 +122,13 @@ public partial class Notch : Window
     void Animar()
     {
         bool aviso = Aviso.Visibility == Visibility.Visible;
-        double w = aviso ? 500 : aberto ? 560 : fino ? 130 : cfg.NotchLargura, h = aviso ? 130 : aberto ? 280 : fino ? 6 : cfg.NotchAltura;
-        mLarg.Alvo = w; mAlt.Alvo = h; mCanto.Alvo = Math.Min(h / 2, cfg.NotchCanto * 0.4);
+        var (w, h) = aviso ? (500, 130) : aberto ? (560, 280) : rapido_ ?? (fino ? (130, 6) : (EhIlha ? LarguraIlha : cfg.NotchLargura, (double)cfg.NotchAltura));
+        mLarg.Alvo = w; mAlt.Alvo = h;
+        mCanto.Alvo = Math.Min(h / 2, EhIlha ? 34 : cfg.NotchCanto * 0.4);
+        mDist.Alvo = !EhIlha ? 0 : fino && !aviso && !aberto && rapido_ == null ? 2 : Math.Clamp(cfg.IlhaDistancia, 0, 40);
+        mRapido.Alvo = rapido_ != null && !aviso && !aberto ? 1 : 0;
         mCheio.Alvo = aberto && !aviso ? 1 : 0;
-        mMini.Alvo = aviso || aberto || fino ? 0 : 1;
+        mMini.Alvo = aviso || aberto || fino || rapido_ != null ? 0 : 1;
         mAviso.Alvo = aviso ? 1 : 0;
         if (aviso && !avisoAntes) mAviso.X = 0;
         avisoAntes = aviso;
@@ -139,7 +143,7 @@ public partial class Notch : Window
         CompositionTarget.Rendering += Quadro;
     }
 
-    Mola[] Molas() => new[] { mLarg, mAlt, mCanto, mCheio, mMini, mAviso };
+    Mola[] Molas() => new[] { mLarg, mAlt, mCanto, mCheio, mMini, mAviso, mDist, mRapido };
 
     void Quadro(object s, EventArgs e)
     {
@@ -147,7 +151,7 @@ public partial class Notch : Window
         if (agora == ultimoQuadro) return;
         double dt = ultimoQuadro == TimeSpan.Zero ? 1 / 60.0 : Math.Min((agora - ultimoQuadro).TotalSeconds, 0.05);
         ultimoQuadro = agora;
-        bool abrindo = mAlt.Alvo > 100;
+        bool abrindo = mAlt.Alvo > 100 || rapido_ != null;
         const int passos = 8;
         for (int i = 0; i < passos; i++)
         {
@@ -158,8 +162,10 @@ public partial class Notch : Window
             mCheio.Andar(d, abrindo ? 13 : 30, 1);
             mMini.Andar(d, abrindo ? 30 : 13, 1);
             mAviso.Andar(d, 13, 1);
+            mDist.Andar(d, 17, 1);
+            mRapido.Andar(d, rapido_ != null ? 14 : 30, 1);
         }
-        if (mLarg.Parou(0.3) && mAlt.Parou(0.3) && mCanto.Parou(0.2) && mCheio.Parou(0.01) && mMini.Parou(0.01) && mAviso.Parou(0.01))
+        if (mLarg.Parou(0.3) && mAlt.Parou(0.3) && mCanto.Parou(0.2) && mCheio.Parou(0.01) && mMini.Parou(0.01) && mAviso.Parou(0.01) && mDist.Parou(0.2) && mRapido.Parou(0.01))
         {
             foreach (var m in Molas()) m.Chegar();
             CompositionTarget.Rendering -= Quadro;
@@ -174,9 +180,13 @@ public partial class Notch : Window
 
     void Desenhar()
     {
-        Ilha.Width = Math.Clamp(mLarg.X, 1, Width); Ilha.Height = Math.Clamp(mAlt.X, 1, Height);
+        Ilha.Width = Math.Clamp(mLarg.X, 1, Width); Ilha.Height = Math.Clamp(mAlt.X, 1, Height - Math.Max(0, mDist.X));
+        Ilha.Margin = new Thickness(0, Math.Max(0, mDist.X), 0, 0);
         double r = Math.Max(0, Math.Min(mCanto.X, Ilha.Height / 2));
-        Ilha.CornerRadius = new CornerRadius(0, 0, r, r);
+        Ilha.CornerRadius = EhIlha ? new CornerRadius(r) : new CornerRadius(0, 0, r, r);
+        // Recorta o conteúdo na mesma curva, para nada escapar pelos cantos
+        double f = Ilha.BorderThickness.Left, wi = Math.Max(0, Ilha.Width - 2 * f), hi = Math.Max(0, Ilha.Height - 2 * f), ri = Math.Max(0, r - f);
+        Ilha.Child.Clip = new RectangleGeometry(EhIlha ? new Rect(0, 0, wi, hi) : new Rect(0, -ri - 1, wi, hi + ri + 1), ri, ri);
         static void Por(UIElement e, double o)
         {
             o = Math.Clamp(o, 0, 1);
@@ -184,7 +194,7 @@ public partial class Notch : Window
             if (e.Visibility != v) e.Visibility = v;
             e.Opacity = o;
         }
-        Por(Cheio, mCheio.X); Por(Mini, mMini.X);
+        Por(Cheio, mCheio.X); Por(Mini, EhIlha ? 0 : mMini.X); Por(MiniIlha, EhIlha ? mMini.X : 0); Por(PainelRapido, mRapido.X);
         Aviso.Opacity = Math.Clamp(mAviso.X, 0, 1);
         escala.ScaleX = escala.ScaleY = 0.9 + 0.1 * Math.Clamp(mCheio.X, 0, 1);
     }
@@ -196,12 +206,15 @@ public partial class Notch : Window
         c.A = (byte)(cfg.NotchFundo * 255 / 100);
         Ilha.Background = new SolidColorBrush(c);
         Mini.Height = cfg.NotchAltura;
+        FormatoIlha();
         Animar();
+        if (!mexendo) Desenhar();
     }
 
     public void Abrir(int qual)
     {
         aberto = true;
+        fimRapido.Stop(); rapido_ = null;
         ((RadioButton)FindName("Aba" + qual)).IsChecked = true;
         Animar();
         Tique();
@@ -257,6 +270,7 @@ public partial class Notch : Window
         if (novoFino != fino) { fino = novoFino; Animar(); }
         if (mostrar && hwnd != IntPtr.Zero && !Teste) Barra.SetWindowPos(hwnd, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
 
+        AtualizarIlha();
         // Ler música e sistema no meio do movimento faz ele engasgar
         if (mexendo) { lerDepois = true; return; }
         // Aberto lê sempre; fechado, a cada 3 segundos
@@ -332,6 +346,8 @@ public partial class Notch : Window
         }
         catch (Exception) { midias = null; SemMusica(); } // o player pode fechar no meio da leitura
         finally { lendoMusica = false; }
+        AtualizarIlha();
+        leuUma = true;
     }
 
     void SemMusica()

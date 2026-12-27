@@ -340,8 +340,16 @@ public partial class Painel : Window
 
     void PagNotch()
     {
-        Titulo("Notch", "A ilha no topo da tela, com música, relógio, notas e sistema.");
-        var c = Cartao();
+        Titulo("Notch", "Fica no topo da tela, com música, relógio, notas e sistema.");
+        bool ilha = cfg.NotchEstilo == "ilha";
+        var c = Cartao("Formato");
+        Escolha(c, null, cfg.NotchEstilo, v => { cfg.NotchEstilo = v; cfg.Salvar(); notch.Formato(); Redesenhar(); }, ("Notch", "notch"), ("Ilha dinâmica", "ilha"));
+        if (ilha)
+        {
+            Chave(c, "Avisos rápidos", "A ilha cresce ao trocar de música, mudar o volume e ligar ou tirar o carregador.", cfg.IlhaAvisos, v => { cfg.IlhaAvisos = v; cfg.Salvar(); notch.Formato(); });
+            Regua(c, "Distância do topo", 0, 40, "px", cfg.IlhaDistancia, v => { cfg.IlhaDistancia = (int)v; notch.Formato(); });
+        }
+        c = Cartao();
         Chave(c, "Mostrar o notch", null, cfg.NotchAtivo, v => { cfg.NotchAtivo = v; cfg.Salvar(); });
         Chave(c, "Virar uma linha fina com janela maximizada", "Com a barra nova em cima, ele sempre fica fino para não cobrir os ícones.", cfg.NotchEncolher, v => { cfg.NotchEncolher = v; cfg.Salvar(); });
         Chave(c, "Avisar quando a bateria chegar a 20%", null, cfg.AvisoBateria, v => { cfg.AvisoBateria = v; cfg.Salvar(); });
@@ -351,12 +359,12 @@ public partial class Painel : Window
     void FormaNotch()
     {
         void Aplicar() => notch.Formato();
-        var c = Cartao("Forma do notch");
+        var c = Cartao("Tamanho e cor");
         Regua(c, "Largura", 150, 420, "px", cfg.NotchLargura, v => { cfg.NotchLargura = (int)v; Aplicar(); });
         Regua(c, "Altura", 24, 56, "px", cfg.NotchAltura, v => { cfg.NotchAltura = (int)v; Aplicar(); });
-        Regua(c, "Arredondamento", 0, 100, "%", cfg.NotchCanto, v => { cfg.NotchCanto = (int)v; Aplicar(); });
+        if (cfg.NotchEstilo != "ilha") Regua(c, "Arredondamento", 0, 100, "%", cfg.NotchCanto, v => { cfg.NotchCanto = (int)v; Aplicar(); });
         Regua(c, "Fundo", 30, 100, "%", cfg.NotchFundo, v => { cfg.NotchFundo = (int)v; Aplicar(); });
-        var l = Linha(c, "Cor do notch");
+        var l = Linha(c, "Cor do fundo");
         foreach (var cor in new[] { "#000000", "#18181E", "#1E1B4B", "#0C2A3F", "#0B3B24", "#431407", "#4A0D2B" }) Bolinha(l, cor, () => { cfg.NotchCor = cor; cfg.Salvar(); Aplicar(); });
     }
 

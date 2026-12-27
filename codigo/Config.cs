@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace MinhaBarra;
+namespace BarIsland;
 
 public class Tarefa
 {
@@ -163,11 +163,18 @@ public class Config
     [JsonIgnore] public bool SoMemoria { get; set; }
 
     static readonly string Pasta = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MinhaBarra");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BarIsland");
     static string Arquivo => Path.Combine(Pasta, "config.json");
 
     public static Config Carregar()
     {
+        // O programa se chamava Minha Barra: na primeira vez, traz as configurações de lá
+        try
+        {
+            string novo = Path.Combine(Pasta, "config.json"), velho = Path.Combine(Path.GetDirectoryName(Pasta), "MinhaBarra", "config.json");
+            if (!File.Exists(novo) && File.Exists(velho)) { Directory.CreateDirectory(Pasta); File.Copy(velho, novo); }
+        }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
         if (!File.Exists(Arquivo))
         {
             // Primeira vez: só mostra atalhos de programas que existem neste PC

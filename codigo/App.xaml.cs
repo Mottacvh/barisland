@@ -9,7 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Forms = System.Windows.Forms;
 
-namespace MinhaBarra;
+namespace BarIsland;
 
 public partial class App : Application
 {
@@ -29,8 +29,8 @@ public partial class App : Application
         int t = Array.IndexOf(e.Args, "--fotos");
         if (t >= 0) { await Fotos(e.Args[t + 1]); return; }
 
-        unico = new Mutex(true, "MinhaBarra-unico", out bool primeiro);
-        chamar = new EventWaitHandle(false, EventResetMode.AutoReset, "MinhaBarra-abrir");
+        unico = new Mutex(true, "BarIsland-unico", out bool primeiro);
+        chamar = new EventWaitHandle(false, EventResetMode.AutoReset, "BarIsland-abrir");
         if (!primeiro) { chamar.Set(); Shutdown(); return; }
         ThreadPool.RegisterWaitForSingleObject(chamar, (_, _) => Dispatcher.BeginInvoke(AbrirPainel), null, -1, false);
 
@@ -44,7 +44,7 @@ public partial class App : Application
             falhou = true;
             dock?.Close();
             Barra.Soltar();
-            MessageBox.Show("Deu um erro e o Minha Barra vai fechar. A barra voltou ao normal.\n\n" + x.Exception.Message, "Minha Barra");
+            MessageBox.Show("Deu um erro e o BarIsland vai fechar. A barra voltou ao normal.\n\n" + x.Exception.Message, "BarIsland");
             Shutdown();
         };
         Barra.Iniciar();
@@ -55,7 +55,7 @@ public partial class App : Application
         bandeja = new Forms.NotifyIcon
         {
             Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath),
-            Text = "Minha Barra",
+            Text = "BarIsland",
             Visible = true,
             ContextMenuStrip = new Forms.ContextMenuStrip()
         };
@@ -63,7 +63,7 @@ public partial class App : Application
         var itens = bandeja.ContextMenuStrip.Items;
         itens.Add("Abrir painel", null, (_, _) => AbrirPainel());
         itens.Add("Mostrar/esconder a barra", null, (_, _) => AlternarBarra());
-        itens.Add("Fechar o Minha Barra", null, (_, _) => Shutdown());
+        itens.Add("Fechar o BarIsland", null, (_, _) => Shutdown());
         if (!e.Args.Contains("--quieto")) AbrirPainel();
     }
 

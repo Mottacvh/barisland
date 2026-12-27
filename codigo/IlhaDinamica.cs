@@ -6,7 +6,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using Energia = System.Windows.Forms.PowerLineStatus;
 
-namespace MinhaBarra;
+namespace BarIsland;
 
 /// <summary>O notch no formato de ilha: solta do topo, muda de tamanho sozinha conforme o que está acontecendo.</summary>
 public partial class Notch

@@ -16,7 +16,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Windows.Media.Control;
 
-namespace MinhaBarra;
+namespace BarIsland;
 
 public partial class Notch : Window
 {

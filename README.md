@@ -1,6 +1,10 @@
-# Minha Barra
+![BarIsland](imagens/capa.png)
 
-Uma barra de tarefas personalizável para o Windows 11, com um notch no topo da tela.
+# BarIsland
+
+**Português** | [English](README.en.md)
+
+Uma barra de tarefas personalizável para o Windows 11, com notch ou ilha dinâmica no topo da tela.
 
 ![Barra](imagens/barra.png)
 
@@ -43,8 +47,8 @@ Uma barra de tarefas personalizável para o Windows 11, com um notch no topo da 
 
 ## Como instalar
 
-1. Baixe o `MinhaBarra.zip` em [Releases](../../releases/latest).
-2. Extraia o arquivo inteiro e, dentro da pasta `MinhaBarra`, abra o `MinhaBarra.exe`. Não tire ele da pasta.
+1. Baixe o `BarIsland.zip` em [Releases](../../releases/latest).
+2. Extraia o arquivo inteiro e, dentro da pasta `BarIsland`, abra o `BarIsland.exe`. Não tire ele da pasta.
 3. No painel, ligue **Usar a barra nova**.
 
 Precisa do Windows 11 de 64 bits. Não precisa instalar mais nada.
@@ -55,7 +59,7 @@ O Windows pode mostrar o aviso "O Windows protegeu o computador", porque o progr
 
 Clique com o botão direito numa parte vazia da barra e escolha **Voltar para a barra do Windows**. Se o programa for encerrado à força, a barra original volta sozinha.
 
-Para remover, use **Geral > Restaurar a barra original**, desligue **Iniciar junto com o Windows**, feche o programa e apague a pasta. As configurações ficam em `%APPDATA%\MinhaBarra`.
+Para remover, use **Geral > Restaurar a barra original**, desligue **Iniciar junto com o Windows**, feche o programa e apague a pasta. As configurações ficam em `%APPDATA%\BarIsland`.
 
 ## Atalhos
 
@@ -78,7 +82,7 @@ As notas e configurações ficam só no seu PC. O programa não envia nada pela 
 Com o [SDK do .NET 9](https://dotnet.microsoft.com/download):
 
 ```
-dotnet publish codigo -c Release -r win-x64 --self-contained true -o publicar/MinhaBarra
+dotnet publish codigo -c Release -r win-x64 --self-contained true -o publicar/BarIsland
 ```
 
 ## Licença

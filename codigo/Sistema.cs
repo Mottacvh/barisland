@@ -8,7 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace MinhaBarra;
+namespace BarIsland;
 
 /// <summary>Volume geral do Windows.</summary>
 public static class Volume

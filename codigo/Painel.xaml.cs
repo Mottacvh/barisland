@@ -10,7 +10,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
-namespace MinhaBarra;
+namespace BarIsland;
 
 public partial class Painel : Window
 {
@@ -100,20 +100,20 @@ public partial class Painel : Window
         novo.Children.Add(salvar); novo.Children.Add(caixaNome);
         meus.Children.Add(novo);
         var arq = Linha(meus);
-        const string filtro = "Estilo do Minha Barra|*.minhabarra";
+        const string filtro = "Estilo do BarIsland|*.barisland;*.minhabarra";
         Botao(arq, "Exportar para arquivo", () =>
         {
             var d = new SaveFileDialog { Filter = filtro, FileName = caixaNome.Text.Trim().Length > 0 ? caixaNome.Text.Trim() : "Meu estilo" };
             if (d.ShowDialog(this) != true) return;
             try { Config.Exportar(cfg.TirarEstilo(System.IO.Path.GetFileNameWithoutExtension(d.FileName)), d.FileName); }
-            catch (Exception x) when (x is System.IO.IOException or UnauthorizedAccessException) { MessageBox.Show(this, "Não consegui salvar nesse lugar.", "Minha Barra"); }
+            catch (Exception x) when (x is System.IO.IOException or UnauthorizedAccessException) { MessageBox.Show(this, "Não consegui salvar nesse lugar.", "BarIsland"); }
         });
         Botao(arq, "Importar de arquivo", () =>
         {
             var d = new OpenFileDialog { Filter = filtro };
             if (d.ShowDialog(this) != true) return;
             try { cfg.GuardarEstilo(Config.Importar(d.FileName)); Redesenhar(); }
-            catch (Exception) { MessageBox.Show(this, "Esse arquivo não é um estilo do Minha Barra.", "Minha Barra"); }
+            catch (Exception) { MessageBox.Show(this, "Esse arquivo não é um estilo do BarIsland.", "BarIsland"); }
         });
 
         var temas = Linha(Cartao("Temas de cor"));
@@ -411,11 +411,11 @@ public partial class Painel : Window
         Titulo("Geral", null);
         var c = Cartao();
         bool inicia;
-        using (var k = Registry.CurrentUser.OpenSubKey(Run)) inicia = k?.GetValue("MinhaBarra") != null;
+        using (var k = Registry.CurrentUser.OpenSubKey(Run)) inicia = k?.GetValue("BarIsland") != null;
         Chave(c, "Iniciar junto com o Windows", null, inicia, v =>
         {
             using var k = Registry.CurrentUser.CreateSubKey(Run);
-            if (v) k.SetValue("MinhaBarra", $"\"{Environment.ProcessPath}\" --quieto"); else k.DeleteValue("MinhaBarra", false);
+            if (v) k.SetValue("BarIsland", $"\"{Environment.ProcessPath}\" --quieto"); else k.DeleteValue("BarIsland", false);
         });
         c = Cartao("Atalhos do teclado");
         c.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Suave, LineHeight = 24,

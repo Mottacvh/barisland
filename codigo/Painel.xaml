@@ -1,5 +1,5 @@
-<Window x:Class="MinhaBarra.Painel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Minha Barra" Width="900" Height="660"
+<Window x:Class="BarIsland.Painel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="BarIsland" Width="900" Height="660"
         MinWidth="780" MinHeight="460" WindowStartupLocation="CenterScreen" Background="#121216" Foreground="White"
         FontFamily="Segoe UI" FontSize="14">
   <Window.Resources>
@@ -19,7 +19,7 @@
   <Grid Background="#121216">
     <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition/></Grid.ColumnDefinitions>
     <Border Background="#18181D"><DockPanel Margin="14,20">
-      <TextBlock DockPanel.Dock="Top" Text="Minha Barra" FontSize="20" FontWeight="Bold" Margin="12,0,0,18"/>
+      <TextBlock DockPanel.Dock="Top" Text="BarIsland" FontSize="20" FontWeight="Bold" Margin="12,0,0,18"/>
       <StackPanel x:Name="Abas"/>
     </DockPanel></Border>
     <ScrollViewer x:Name="Rolagem" Grid.Column="1" VerticalScrollBarVisibility="Auto">

@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
 
-namespace MinhaBarra;
+namespace BarIsland;
 
 public static class Inicio
 {

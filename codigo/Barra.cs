@@ -7,7 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
-namespace MinhaBarra;
+namespace BarIsland;
 
 /// <summary>Tudo que mexe na barra de tarefas do Windows.</summary>
 public class Barra
@@ -188,11 +188,11 @@ public class Barra
                 SetLayeredWindowAttributes(h, 0, 0, 2);
             }
             Esconder(false);
-            MinhaBarra.Janelas.Win(0x42); // Win+B: foco na setinha original
+            BarIsland.Janelas.Win(0x42); // Win+B: foco na setinha original
             bool abriu = await Esperar(() => ClasseDaFrente() == "Shell_TrayWnd", 900);
             if (abriu)
             {
-                MinhaBarra.Janelas.Tecla(0x0D);
+                BarIsland.Janelas.Tecla(0x0D);
                 abriu = await Esperar(() => IsWindowVisible(FindWindow(JanelaOcultos, null)), 1200);
             }
             if (!abriu)
@@ -210,10 +210,10 @@ public class Barra
                 {
                     fecharOcultos = false;
                     // Ela fecha ao perder o foco, que volta para a janela em uso antes. Se não fechar, tenta o Esc
-                    if (antes != IntPtr.Zero) MinhaBarra.Janelas.Focar(antes);
+                    if (antes != IntPtr.Zero) BarIsland.Janelas.Focar(antes);
                     if (!await Esperar(() => !IsWindowVisible(j), 350) && ClasseDaFrente() is JanelaOcultos or "Shell_TrayWnd")
                     {
-                        MinhaBarra.Janelas.Tecla(0x1B);
+                        BarIsland.Janelas.Tecla(0x1B);
                         await Esperar(() => !IsWindowVisible(j), 350);
                     }
                 }

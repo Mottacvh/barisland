@@ -15,7 +15,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
-namespace MinhaBarra;
+namespace BarIsland;
 
 /// <summary>A barra nova. A janela ocupa a borda inteira da tela, mas as partes transparentes deixam o clique passar.</summary>
 public class Dock : Window

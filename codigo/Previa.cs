@@ -8,7 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 
-namespace MinhaBarra;
+namespace BarIsland;
 
 /// <summary>Miniaturas ao vivo das janelas de um programa, desenhadas pelo próprio Windows.</summary>
 public class Previa : Window

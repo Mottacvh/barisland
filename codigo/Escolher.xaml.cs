@@ -6,7 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace MinhaBarra;
+namespace BarIsland;
 
 public partial class Escolher : Window
 {

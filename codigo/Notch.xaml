@@ -1,4 +1,4 @@
-<Window x:Class="MinhaBarra.Notch" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<Window x:Class="BarIsland.Notch" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Notch" Width="580" Height="340"
         WindowStyle="None" AllowsTransparency="True" Background="{x:Null}" ResizeMode="NoResize" ShowInTaskbar="False"
         ShowActivated="False" Topmost="True" Foreground="White" FontFamily="Segoe UI" FontSize="13">

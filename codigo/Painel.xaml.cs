@@ -33,7 +33,7 @@ public partial class Painel : Window
         {
             ("Início", "\uE80F", Inicio), ("Tamanho e cantos", "\uE740", Formato), ("Posição", "\uE7C2", Posicao), ("Cores", "\uE790", Cores), ("Itens da barra", "\uE71D", Itens),
             ("Efeitos", "\uE945", Efeitos),
-            ("Notch", "\uE7F4", PagNotch), ("Barra do Windows", "\uE770", Original), ("Geral", "\uE713", Geral)
+            ("Notch", "\uE7F4", PagNotch), ("Ilha dinâmica", "\uE9A1", PagIlha), ("Barra do Windows", "\uE770", Original), ("Geral", "\uE713", Geral)
         })
         {
             var r = new RadioButton { Content = nome, Tag = icone, Style = (Style)FindResource("Menu"), GroupName = "abas" };
@@ -338,34 +338,57 @@ public partial class Painel : Window
         }).Show(), cfg.Destaque);
     }
 
-    void PagNotch()
+    // Notch e ilha ocupam o mesmo lugar da tela, então ligar um desliga o outro
+    void LigarTopo(Panel c, string titulo, string sobre, string qual)
     {
-        Titulo("Notch", "Fica no topo da tela, com música, relógio, notas e sistema.");
-        bool ilha = cfg.NotchEstilo == "ilha";
-        var c = Cartao("Formato");
-        Escolha(c, null, cfg.NotchEstilo, v => { cfg.NotchEstilo = v; cfg.Salvar(); notch.Formato(); Redesenhar(); }, ("Notch", "notch"), ("Ilha dinâmica", "ilha"));
-        if (ilha)
+        Chave(c, titulo, sobre, cfg.NotchAtivo && cfg.NotchEstilo == qual, v =>
         {
-            Chave(c, "Avisos rápidos", "A ilha cresce ao trocar de música, mudar o volume e ligar ou tirar o carregador.", cfg.IlhaAvisos, v => { cfg.IlhaAvisos = v; cfg.Salvar(); notch.Formato(); });
-            Regua(c, "Distância do topo", 0, 40, "px", cfg.IlhaDistancia, v => { cfg.IlhaDistancia = (int)v; notch.Formato(); });
-        }
-        c = Cartao();
-        Chave(c, "Mostrar o notch", null, cfg.NotchAtivo, v => { cfg.NotchAtivo = v; cfg.Salvar(); });
-        Chave(c, "Virar uma linha fina com janela maximizada", "Com a barra nova em cima, ele sempre fica fino para não cobrir os ícones.", cfg.NotchEncolher, v => { cfg.NotchEncolher = v; cfg.Salvar(); });
-        Chave(c, "Avisar quando a bateria chegar a 20%", null, cfg.AvisoBateria, v => { cfg.AvisoBateria = v; cfg.Salvar(); });
-        FormaNotch();
+            if (v) cfg.NotchEstilo = qual;
+            cfg.NotchAtivo = v; cfg.Salvar(); notch.Formato(); Redesenhar();
+        });
     }
 
-    void FormaNotch()
+    void CoresTopo(Panel c, Action<string> usar)
     {
-        void Aplicar() => notch.Formato();
-        var c = Cartao("Tamanho e cor");
-        Regua(c, "Largura", 150, 420, "px", cfg.NotchLargura, v => { cfg.NotchLargura = (int)v; Aplicar(); });
-        Regua(c, "Altura", 24, 56, "px", cfg.NotchAltura, v => { cfg.NotchAltura = (int)v; Aplicar(); });
-        if (cfg.NotchEstilo != "ilha") Regua(c, "Arredondamento", 0, 100, "%", cfg.NotchCanto, v => { cfg.NotchCanto = (int)v; Aplicar(); });
-        Regua(c, "Fundo", 30, 100, "%", cfg.NotchFundo, v => { cfg.NotchFundo = (int)v; Aplicar(); });
         var l = Linha(c, "Cor do fundo");
-        foreach (var cor in new[] { "#000000", "#18181E", "#1E1B4B", "#0C2A3F", "#0B3B24", "#431407", "#4A0D2B" }) Bolinha(l, cor, () => { cfg.NotchCor = cor; cfg.Salvar(); Aplicar(); });
+        foreach (var cor in new[] { "#000000", "#18181E", "#1E1B4B", "#0C2A3F", "#0B3B24", "#431407", "#4A0D2B" }) Bolinha(l, cor, () => { usar(cor); cfg.Salvar(); notch.Formato(); });
+    }
+
+    void AvisoBateria(Panel c) => Chave(c, "Avisar quando a bateria chegar a 20%", null, cfg.AvisoBateria, v => { cfg.AvisoBateria = v; cfg.Salvar(); });
+
+    void PagNotch()
+    {
+        Titulo("Notch", "Preso no topo da tela, com música, relógio, notas e sistema.");
+        var c = Cartao();
+        LigarTopo(c, "Usar o notch", "Desliga a ilha dinâmica, porque os dois ficam no mesmo lugar.", "notch");
+        Chave(c, "Virar uma linha fina com janela maximizada", "Com a barra nova em cima, ele sempre fica fino para não cobrir os ícones.", cfg.NotchEncolher, v => { cfg.NotchEncolher = v; cfg.Salvar(); });
+        AvisoBateria(c);
+        c = Cartao("Tamanho e cor");
+        Regua(c, "Largura", 150, 420, "px", cfg.NotchLargura, v => { cfg.NotchLargura = (int)v; notch.Formato(); });
+        Regua(c, "Altura", 24, 56, "px", cfg.NotchAltura, v => { cfg.NotchAltura = (int)v; notch.Formato(); });
+        Regua(c, "Arredondamento", 0, 100, "%", cfg.NotchCanto, v => { cfg.NotchCanto = (int)v; notch.Formato(); });
+        Regua(c, "Fundo", 30, 100, "%", cfg.NotchFundo, v => { cfg.NotchFundo = (int)v; notch.Formato(); });
+        CoresTopo(c, v => cfg.NotchCor = v);
+    }
+
+    void PagIlha()
+    {
+        Titulo("Ilha dinâmica", "Uma pílula solta no topo, que cresce sozinha para mostrar o que está acontecendo.");
+        var c = Cartao();
+        LigarTopo(c, "Usar a ilha dinâmica", "Desliga o notch, porque os dois ficam no mesmo lugar.", "ilha");
+        Chave(c, "Virar uma linha fina com janela maximizada", "Com a barra nova em cima, ela sempre fica fina para não cobrir os ícones.", cfg.IlhaEncolher, v => { cfg.IlhaEncolher = v; cfg.Salvar(); });
+        AvisoBateria(c);
+        c = Cartao("Crescer quando");
+        Chave(c, "A música trocar", null, cfg.IlhaAvisoMusica, v => { cfg.IlhaAvisoMusica = v; cfg.Salvar(); });
+        Chave(c, "O volume mudar", null, cfg.IlhaAvisoVolume, v => { cfg.IlhaAvisoVolume = v; cfg.Salvar(); notch.Formato(); });
+        Chave(c, "Ligar ou tirar o carregador", null, cfg.IlhaAvisoCarregador, v => { cfg.IlhaAvisoCarregador = v; cfg.Salvar(); notch.Formato(); });
+        Regua(c, "Tempo na tela (100% é o normal)", 50, 300, "%", cfg.IlhaTempo, v => cfg.IlhaTempo = (int)v, 10);
+        c = Cartao("Tamanho e cor");
+        Regua(c, "Largura (sem nada tocando, ela fica com a metade)", 200, 420, "px", cfg.IlhaLargura, v => { cfg.IlhaLargura = (int)v; notch.Formato(); });
+        Regua(c, "Altura", 24, 56, "px", cfg.IlhaAltura, v => { cfg.IlhaAltura = (int)v; notch.Formato(); });
+        Regua(c, "Distância do topo", 0, 40, "px", cfg.IlhaDistancia, v => { cfg.IlhaDistancia = (int)v; notch.Formato(); });
+        Regua(c, "Fundo", 30, 100, "%", cfg.IlhaFundo, v => { cfg.IlhaFundo = (int)v; notch.Formato(); });
+        CoresTopo(c, v => cfg.IlhaCor = v);
     }
 
     void Original()

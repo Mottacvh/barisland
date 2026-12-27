@@ -163,7 +163,7 @@ public partial class App : Application
         d.Close();
         var p = new Painel(c, b, n, _ => { }, () => { });
         p.Show();
-        for (int i = 0; i < 9; i++)
+        for (int i = 0; i < 10; i++)
         {
             p.Ir(i);
             await Task.Delay(400);

@@ -122,7 +122,7 @@ public partial class Notch : Window
     void Animar()
     {
         bool aviso = Aviso.Visibility == Visibility.Visible;
-        var (w, h) = aviso ? (500, 130) : aberto ? (560, 280) : rapido_ ?? (fino ? (130, 6) : (EhIlha ? LarguraIlha : cfg.NotchLargura, (double)cfg.NotchAltura));
+        var (w, h) = aviso ? (500, 130) : aberto ? (560, 280) : rapido_ ?? (fino ? (130, 6) : (EhIlha ? LarguraIlha : cfg.NotchLargura, (double)(EhIlha ? cfg.IlhaAltura : cfg.NotchAltura)));
         mLarg.Alvo = w; mAlt.Alvo = h;
         mCanto.Alvo = Math.Min(h / 2, EhIlha ? 34 : cfg.NotchCanto * 0.4);
         mDist.Alvo = !EhIlha ? 0 : fino && !aviso && !aberto && rapido_ == null ? 2 : Math.Clamp(cfg.IlhaDistancia, 0, 40);
@@ -202,8 +202,8 @@ public partial class Notch : Window
     /// <summary>Aplica tamanho, cantos e cor escolhidos no painel.</summary>
     public void Formato()
     {
-        var c = Barra.LerCor(cfg.NotchCor);
-        c.A = (byte)(cfg.NotchFundo * 255 / 100);
+        var c = Barra.LerCor(EhIlha ? cfg.IlhaCor : cfg.NotchCor);
+        c.A = (byte)((EhIlha ? cfg.IlhaFundo : cfg.NotchFundo) * 255 / 100);
         Ilha.Background = new SolidColorBrush(c);
         Mini.Height = cfg.NotchAltura;
         FormatoIlha();
@@ -266,7 +266,7 @@ public partial class Notch : Window
         var frente = Teste ? Barra.Frente.Normal : Barra.JanelaDaFrente();
         bool mostrar = avisando || (cfg.NotchAtivo && frente != Barra.Frente.TelaCheia) || aberto;
         Ilha.Visibility = mostrar ? Visibility.Visible : Visibility.Collapsed;
-        bool novoFino = (cfg.NotchEncolher && frente == Barra.Frente.Maximizada) || (cfg.Dock.Ativa && cfg.Dock.Borda == "cima" && !Teste);
+        bool novoFino = ((EhIlha ? cfg.IlhaEncolher : cfg.NotchEncolher) && frente == Barra.Frente.Maximizada) || (cfg.Dock.Ativa && cfg.Dock.Borda == "cima" && !Teste);
         if (novoFino != fino) { fino = novoFino; Animar(); }
         if (mostrar && hwnd != IntPtr.Zero && !Teste) Barra.SetWindowPos(hwnd, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
 

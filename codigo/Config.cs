@@ -127,7 +127,15 @@ public class Config
     public List<Estilo> Estilos { get; set; } = new();
     public string NotchEstilo { get; set; } = "notch"; // notch, ilha
     public int IlhaDistancia { get; set; } = 8;
-    public bool IlhaAvisos { get; set; } = true;
+    public int IlhaLargura { get; set; } = 230;
+    public int IlhaAltura { get; set; } = 30;
+    public int IlhaFundo { get; set; } = 100;
+    public string IlhaCor { get; set; } = "#000000";
+    public bool IlhaEncolher { get; set; } = true;
+    public bool IlhaAvisoMusica { get; set; } = true;
+    public bool IlhaAvisoVolume { get; set; } = true;
+    public bool IlhaAvisoCarregador { get; set; } = true;
+    public int IlhaTempo { get; set; } = 100; // duração dos avisos, em % do normal
     public int NotchLargura { get; set; } = 230;
     public int NotchAltura { get; set; } = 30;
     public int NotchCanto { get; set; } = 55;

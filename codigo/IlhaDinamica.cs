@@ -25,7 +25,7 @@ public partial class Notch
     bool EhIlha => cfg.NotchEstilo == "ilha";
     /// <summary>Tem algo acontecendo para mostrar dos lados da hora.</summary>
     bool Ocupada => tocando != null || fimTimer != null || crono.IsRunning;
-    double LarguraIlha => Ocupada ? cfg.NotchLargura : Math.Max(96, cfg.NotchLargura * 0.48);
+    double LarguraIlha => Ocupada ? cfg.IlhaLargura : Math.Max(96, cfg.IlhaLargura * 0.48);
 
     void PrepararIlha()
     {
@@ -42,12 +42,12 @@ public partial class Notch
     {
         Ilha.BorderThickness = new Thickness(EhIlha ? 1 : 0); // para aparecer também em fundo preto
         Ilha.BorderBrush = new SolidColorBrush(Color.FromArgb(38, 255, 255, 255));
-        MiniIlha.Height = cfg.NotchAltura - 2;
-        CapaMini.Width = CapaMini.Height = Math.Max(14, cfg.NotchAltura - 12);
-        bool ouve = EhIlha && cfg.IlhaAvisos;
+        MiniIlha.Height = cfg.IlhaAltura - 2;
+        CapaMini.Width = CapaMini.Height = Math.Max(14, cfg.IlhaAltura - 12);
+        bool ouve = EhIlha && (cfg.IlhaAvisoVolume || cfg.IlhaAvisoCarregador);
         if (ouve == ouvido.IsEnabled) { AtualizarIlha(); return; }
         volAntes = null; luzAntes = null;
-        if (ouve) ouvido.Start(); else { ouvido.Stop(); fimRapido.Stop(); rapido_ = null; }
+        if (ouve) ouvido.Start(); else { ouvido.Stop(); if (!EhIlha) { fimRapido.Stop(); rapido_ = null; } }
         AtualizarIlha();
     }
 
@@ -69,7 +69,7 @@ public partial class Notch
         c = k == 0 ? Colors.White : Color.FromRgb((byte)Math.Min(255, c.R * k), (byte)Math.Min(255, c.G * k), (byte)Math.Min(255, c.B * k));
         if (corOnda.Color != c) corOnda.Color = c;
 
-        if (leuUma && tocando != null && tocando != musicaAntes) Rapido("♪", Musica.Text, Artista.Text, null, 320, 60, 3, true);
+        if (cfg.IlhaAvisoMusica && leuUma && tocando != null && tocando != musicaAntes) Rapido("♪", Musica.Text, Artista.Text, null, 320, 60, 3, true);
         if (tocando != null) musicaAntes = tocando; // pausar e voltar na mesma música não avisa de novo
 
         // As ondas só se mexem quando dá para ver
@@ -82,12 +82,12 @@ public partial class Notch
     void Ouvir()
     {
         var v = Volume.Ler();
-        if (v is (double n, bool m) && volAntes is (double na, bool ma) && (Math.Abs(n - na) > 0.4 || m != ma))
+        if (cfg.IlhaAvisoVolume && v is (double n, bool m) && volAntes is (double na, bool ma) && (Math.Abs(n - na) > 0.4 || m != ma))
             Rapido(m || n < 0.5 ? "\uE74F" : n < 34 ? "\uE993" : n < 67 ? "\uE994" : "\uE767", null, m ? "mudo" : $"{n:0}%", m ? 0 : n, 250, 40, 1.6);
         if (v != null) volAntes = v;
 
         var e = System.Windows.Forms.SystemInformation.PowerStatus;
-        if (luzAntes is Energia l && l != e.PowerLineStatus && e.BatteryLifePercent <= 1)
+        if (cfg.IlhaAvisoCarregador && luzAntes is Energia l && l != e.PowerLineStatus && e.BatteryLifePercent <= 1)
             Rapido(e.PowerLineStatus == Energia.Online ? "\uE945" : "\uE83F", e.PowerLineStatus == Energia.Online ? "Carregando" : "Na bateria", $"{e.BatteryLifePercent * 100:0}%", null, 220, 40, 2.5);
         luzAntes = e.PowerLineStatus;
     }
@@ -95,7 +95,7 @@ public partial class Notch
     /// <summary>A ilha cresce por um instante, mostra o aviso e volta.</summary>
     void Rapido(string simbolo, string titulo, string texto, double? nivel, double w, double h, double segundos, bool musica = false)
     {
-        if (!EhIlha || !cfg.IlhaAvisos || aberto || Aviso.Visibility == Visibility.Visible || !Ilha.IsVisible) return;
+        if (!EhIlha || aberto || Aviso.Visibility == Visibility.Visible || !Ilha.IsVisible) return;
         RapidoSimbolo.Text = simbolo; RapidoSimbolo.Visibility = RapidoTexto.Visibility = musica ? Visibility.Collapsed : Visibility.Visible;
         CapaRapido.Visibility = OndasRapido.Visibility = musica ? Visibility.Visible : Visibility.Collapsed;
         RapidoTitulo.Text = titulo ?? ""; RapidoTitulo.Visibility = titulo == null ? Visibility.Collapsed : Visibility.Visible;
@@ -105,7 +105,7 @@ public partial class Notch
         RapidoNivel.Value = nivel ?? 0;
         PainelRapido.Width = w - 2; PainelRapido.Height = h - 2;
         rapido_ = (w, h);
-        fimRapido.Stop(); fimRapido.Interval = TimeSpan.FromSeconds(segundos); fimRapido.Start();
+        fimRapido.Stop(); fimRapido.Interval = TimeSpan.FromSeconds(segundos * Math.Clamp(cfg.IlhaTempo, 50, 300) / 100); fimRapido.Start();
         Animar();
     }
 }

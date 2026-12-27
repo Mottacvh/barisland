@@ -31,9 +31,9 @@ Uma barra de tarefas personalizável para o Windows 11, com um notch no topo da 
 - Relógio, cronômetro e timer
 - Notas, tarefas e lembretes
 - CPU, memória, bateria, disco e atalhos
-- Dois formatos: notch, preso no topo, ou ilha dinâmica
 
-**Ilha dinâmica**
+**Ilha dinâmica** (no lugar do notch)
+- Pílula solta do topo, com tamanho, cor e distância próprios
 - Mostra a capa da música, ondas em movimento e o tempo do timer ao lado da hora
 - Cresce sozinha ao trocar de música, mudar o volume e ligar ou tirar o carregador
 

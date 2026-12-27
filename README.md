@@ -26,7 +26,7 @@ Uma barra de tarefas personalizável para o Windows 11, com um notch no topo da 
 ## Como instalar
 
 1. Baixe o `MinhaBarra.zip` em [Releases](../../releases/latest).
-2. Extraia para uma pasta e abra o `MinhaBarra.exe`.
+2. Extraia o arquivo inteiro e, dentro da pasta `MinhaBarra`, abra o `MinhaBarra.exe`. Não tire ele da pasta.
 3. No painel, ligue **Usar a barra nova**.
 
 Precisa do Windows 11 de 64 bits. Não precisa instalar mais nada.
@@ -60,7 +60,7 @@ As notas e configurações ficam só no seu PC. O programa não envia nada pela 
 Com o [SDK do .NET 9](https://dotnet.microsoft.com/download):
 
 ```
-dotnet publish codigo -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publicar
+dotnet publish codigo -c Release -r win-x64 --self-contained true -o publicar/MinhaBarra
 ```
 
 ## Licença

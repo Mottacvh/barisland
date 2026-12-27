@@ -68,14 +68,18 @@ public partial class Notch : Window
         MontarTarefas(); MontarAtalhos(); TextoTimer();
 
         SourceInitialized += (_, _) => Preparar();
-        Deactivated += (_, _) => { if (aberto && !Ilha.IsMouseOver) Fechar(); };
+        Deactivated += (_, _) => { if (aberto && !Dentro()) Fechar(); };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && aberto) Fechar(); };
         espera.Tick += (_, _) =>
         {
             espera.Stop();
             if (Teste) return;
             if (!aberto && Ilha.IsMouseOver) Abrir(aba);
-            else if (aberto && !Ilha.IsMouseOver && !(IsActive && Keyboard.FocusedElement is TextBox)) Fechar();
+            else if (aberto && !Ilha.IsMouseOver && !(IsActive && Keyboard.FocusedElement is TextBox))
+            {
+                if (Dentro()) espera.Start(); // no vão acima da ilha: continua aberta, mas segue conferindo
+                else Fechar();
+            }
         };
         salvar.Tick += (_, _) => { salvar.Stop(); cfg.Salvar(); };
         rapido.Tick += (_, _) => TextoCrono();
@@ -129,7 +133,7 @@ public partial class Notch : Window
         var (w, h) = aviso ? (500, 130) : aberto ? (560, 280) : rapido_ ?? (fino ? (130, 6) : (EhIlha ? LarguraIlha : cfg.NotchLargura, (double)(EhIlha ? cfg.IlhaAltura : cfg.NotchAltura)));
         mLarg.Alvo = w; mAlt.Alvo = h;
         mCanto.Alvo = Math.Min(h / 2, EhIlha ? 34 : cfg.NotchCanto * 0.4);
-        mDist.Alvo = !EhIlha ? 0 : fino && !aviso && !aberto && rapido_ == null ? 2 : Math.Clamp(cfg.IlhaDistancia, 0, 40);
+        mDist.Alvo = !EhIlha ? 0 : fino && !aviso && !aberto && rapido_ == null ? 0 : Math.Clamp(cfg.IlhaDistancia, 0, 40);
         mRapido.Alvo = rapido_ != null && !aviso && !aberto ? 1 : 0;
         mCheio.Alvo = aberto && !aviso ? 1 : 0;
         mMini.Alvo = aviso || aberto || fino || rapido_ != null ? 0 : 1;
@@ -226,8 +230,17 @@ public partial class Notch : Window
 
     public void Fechar() { aberto = false; Animar(); }
 
+    /// <summary>O mouse está na ilha ou no vão entre ela e o topo da tela.</summary>
+    bool Dentro()
+    {
+        if (Ilha.IsMouseOver) return true;
+        var c = System.Windows.Forms.Cursor.Position;
+        var p = PointFromScreen(new Point(c.X, c.Y));
+        return Math.Abs(p.X - ActualWidth / 2) <= Ilha.Width / 2 && p.Y >= 0 && p.Y <= Ilha.Margin.Top + Ilha.Height;
+    }
+
     void Esperar(int ms) { espera.Stop(); espera.Interval = TimeSpan.FromMilliseconds(ms); espera.Start(); }
-    void Entrou(object s, MouseEventArgs e) => Esperar(fino ? 450 : 120);
+    void Entrou(object s, MouseEventArgs e) => Esperar(fino ? 150 : 120);
     void Entrou(object s, DragEventArgs e) => Abrir(3);
     void Saiu(object s, MouseEventArgs e) => Esperar(100);
 

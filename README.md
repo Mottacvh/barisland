@@ -59,7 +59,9 @@ O Windows pode mostrar o aviso "O Windows protegeu o computador", porque o progr
 
 Clique com o botão direito numa parte vazia da barra e escolha **Voltar para a barra do Windows**. Se o programa for encerrado à força, a barra original volta sozinha.
 
-Para remover, use **Geral > Restaurar a barra original**, desligue **Iniciar junto com o Windows**, feche o programa e apague a pasta. As configurações ficam em `%APPDATA%\BarIsland`.
+## Como desinstalar
+
+No painel, use **Geral > Desinstalar o BarIsland**. Ele devolve a barra do Windows, apaga só os próprios arquivos e pergunta se você quer guardar suas notas e configurações.
 
 ## Atalhos
 

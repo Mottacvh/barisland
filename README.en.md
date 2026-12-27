@@ -44,6 +44,10 @@ Requires 64-bit Windows 11. Nothing else to install. Windows may show a "Windows
 
 Right-click an empty part of the bar and choose **Voltar para a barra do Windows**. If the app is force-closed, the original taskbar comes back by itself.
 
+## Uninstall
+
+In the settings window, use **Geral > Desinstalar o BarIsland**. It restores the Windows taskbar, deletes only its own files and asks whether to keep your notes and settings.
+
 ## Limitations
 
 - Main monitor only.

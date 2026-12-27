@@ -162,6 +162,8 @@ public class Config
     /// <summary>Usado nos testes: nunca grava em disco.</summary>
     [JsonIgnore] public bool SoMemoria { get; set; }
 
+    /// <summary>Onde ficam as configurações, inclusive as do nome antigo.</summary>
+    public static string[] Pastas => new[] { Pasta, Path.Combine(Path.GetDirectoryName(Pasta), "MinhaBarra") };
     static readonly string Pasta = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BarIsland");
     static string Arquivo => Path.Combine(Pasta, "config.json");

@@ -17,4 +17,8 @@
     <ApplicationIcon>icone.ico</ApplicationIcon>
     <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
   </PropertyGroup>
+  <!-- Lista do que faz parte do programa, para o desinstalador apagar só isso -->
+  <Target Name="ListarArquivos" AfterTargets="Publish">
+    <WriteLinesToFile File="$(PublishDir)arquivos.txt" Lines="@(ResolvedFileToPublish->'%(RelativePath)');LICENSE" Overwrite="true" Encoding="utf-8" />
+  </Target>
 </Project>

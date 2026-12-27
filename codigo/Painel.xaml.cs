@@ -425,6 +425,27 @@ public partial class Painel : Window
         var l = Linha(c);
         Botao(l, "Restaurar a barra original", () => { ligarDock(false); barra.RestaurarTudo(); Redesenhar(); });
         Botao(l, "Fechar o programa", () => Application.Current.Shutdown());
+        c = Cartao("Desinstalar");
+        c.Children.Add(new TextBlock { Text = "Devolve a barra do Windows e apaga o programa do computador. Outros arquivos que estiverem na mesma pasta não são apagados.", Foreground = Suave, TextWrapping = TextWrapping.Wrap });
+        Botao(Linha(c), "Desinstalar o BarIsland", Desinstala, "#DC2626");
+    }
+
+    void Desinstala()
+    {
+        if (MessageBox.Show(this, "Quer mesmo desinstalar o BarIsland?\n\nA barra do Windows volta ao normal e o programa é apagado.", "Desinstalar", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        var tudo = MessageBox.Show(this, "Quer apagar também suas notas, tarefas, estilos e configurações?\n\nEscolha Não se pretende instalar de novo.", "Desinstalar", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.No);
+        if (tudo is not (MessageBoxResult.Yes or MessageBoxResult.No)) return;
+
+        ligarDock(false); barra.RestaurarTudo();
+        using (var k = Registry.CurrentUser.OpenSubKey(Run, true)) k?.DeleteValue("BarIsland", false);
+        string exe = Environment.ProcessPath, pasta = AppContext.BaseDirectory;
+        Desinstalar.Atalhos(new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.Programs }.Select(Environment.GetFolderPath), exe);
+        cfg.Salvar();
+        if (Desinstalar.Apagar(pasta, System.IO.Path.GetFileName(exe), tudo == MessageBoxResult.Yes ? Config.Pastas : Array.Empty<string>()))
+            MessageBox.Show(this, "Pronto. O programa vai fechar e terminar de se apagar em alguns segundos.", "Desinstalar");
+        else
+            MessageBox.Show(this, "A barra do Windows voltou ao normal. Para terminar, apague esta pasta:\n\n" + pasta, "Desinstalar");
+        Application.Current.Shutdown();
     }
 
     // ---------- peças ----------

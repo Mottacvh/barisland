@@ -51,7 +51,7 @@ Programa grátis e de código aberto para **personalizar a barra de tarefas do W
 1. Baixe o `BarIsland.zip` em [Releases](../../releases/latest).
 2. Extraia o arquivo inteiro e, dentro da pasta `BarIsland`, abra o `BarIsland.exe`. Não tire ele da pasta.
 3. No painel, ligue **Usar a barra nova**.
-4. Para a barra abrir sozinha ao ligar o computador, clique em **Sim, abrir junto com o Windows**.
+4. Para a barra abrir sozinha ao ligar o computador, ligue também **Iniciar junto com o Windows**, logo abaixo.
 
 Precisa do Windows 11 de 64 bits. Não precisa instalar mais nada.
 

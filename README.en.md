@@ -37,7 +37,7 @@ Free and open source app to **customize the Windows 11 taskbar**: change its col
 1. Download `BarIsland.zip` from [Releases](../../releases/latest).
 2. Extract the whole file and run `BarIsland.exe` inside the `BarIsland` folder. Keep it in that folder.
 3. In the settings window, turn on **Usar a barra nova** (use the new bar).
-4. To start it with Windows, click **Sim, abrir junto com o Windows**.
+4. To start it with Windows, also turn on **Iniciar junto com o Windows**, right below.
 
 Requires 64-bit Windows 11. Nothing else to install. Windows may show a "Windows protected your PC" warning, because the app has no paid digital signature.
 

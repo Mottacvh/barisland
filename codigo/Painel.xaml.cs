@@ -50,8 +50,9 @@ public partial class Painel : Window
     void Inicio()
     {
         Titulo("Início", "Escolha um estilo pronto e depois ajuste do seu jeito.");
-        ConviteInicio();
-        Chave(Cartao(), "Usar a barra nova", "Fica no lugar da barra do Windows. Desligue para voltar à original.", D.Ativa, v => { ligarDock(v); Redesenhar(); });
+        var geral = Cartao();
+        Chave(geral, "Usar a barra nova", "Fica no lugar da barra do Windows. Desligue para voltar à original.", D.Ativa, v => { ligarDock(v); Redesenhar(); });
+        ChaveInicio(geral);
 
         var estilos = Cartao("Estilos da barra");
         var g = Linha(estilos);
@@ -429,7 +430,7 @@ public partial class Painel : Window
     {
         Titulo("Geral", null);
         var c = Cartao();
-        Chave(c, "Iniciar junto com o Windows", "Ao ligar o computador, a barra já aparece sozinha, sem abrir este painel.", ComWindows.Ligado, ComWindows.Ligar);
+        ChaveInicio(c);
         c = Cartao("Atalhos do teclado");
         c.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Suave, LineHeight = 24,
             Text = "Ctrl+Alt+B  esconde ou mostra a barra\nCtrl+Alt+N  abre o notch" + (notch.TeclasOk ? "" : "\nOutro programa já usa um desses atalhos, então ele pode não funcionar.") });
@@ -443,23 +444,7 @@ public partial class Painel : Window
         Botao(Linha(c), "Desinstalar o BarIsland", Desinstala, "#DC2626");
     }
 
-    /// <summary>Convite na primeira página, até a pessoa ligar ou dispensar.</summary>
-    void ConviteInicio()
-    {
-        if (cfg.DispensouInicio || !D.Ativa || ComWindows.Ligado) return;
-        var c = Cartao("Quer que a barra abra sozinha?");
-        ((Border)c.Parent).BorderThickness = new Thickness(1);
-        ((Border)c.Parent).SetResourceReference(Border.BorderBrushProperty, "Destaque");
-        c.Children.Add(new TextBlock { Text = "Hoje, ao ligar o computador, volta a barra do Windows até você abrir o BarIsland. Com isto ligado, a sua barra já aparece pronta. Dá para mudar depois em Geral.", Foreground = Suave, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
-        var l = Linha(c);
-        Botao(l, "Sim, abrir junto com o Windows", () =>
-        {
-            ComWindows.Ligar(true);
-            c.Children.Clear();
-            c.Children.Add(new TextBlock { Text = "✓  Pronto! A barra vai abrir sozinha quando você ligar o computador.", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-        }, cfg.Destaque);
-        Botao(l, "Agora não", () => { cfg.DispensouInicio = true; cfg.Salvar(); Redesenhar(); });
-    }
+    void ChaveInicio(Panel c) => Chave(c, "Iniciar junto com o Windows", "Ao ligar o computador, a sua barra já aparece pronta, sem abrir este painel.", ComWindows.Ligado, ComWindows.Ligar);
 
     void Desinstala()
     {

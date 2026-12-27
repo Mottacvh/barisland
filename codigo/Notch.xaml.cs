@@ -50,6 +50,7 @@ public partial class Notch : Window
     {
         cfg = c; barra = b;
         InitializeComponent();
+        App.Legivel(this);
         PrepararIlha();
         paginas = new[] { P0, P1, P2, P3 };
         string[] nomes = { "CPU", "Memória", "Bateria", "Disco C:" };

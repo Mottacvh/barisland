@@ -16,6 +16,7 @@ Uma barra de tarefas personalizável para o Windows 11, com notch ou ilha dinâm
 - Embaixo, em cima, na esquerda ou na direita, e dá para arrastar com o mouse
 - Tamanho, arredondamento (até canto por canto), espaço, contorno e transparência
 - Cor fixa, degradê, arco-íris, por horário ou pela capa da música
+- Janela de cores própria, com a barra mudando ao vivo e conta-gotas
 - Estilos prontos, e você pode salvar os seus
 - Exportar um estilo para um arquivo e importar o de outra pessoa
 - Fixar programas (dá para arrastar para cima da barra) e ocultar sozinha
@@ -50,6 +51,7 @@ Uma barra de tarefas personalizável para o Windows 11, com notch ou ilha dinâm
 1. Baixe o `BarIsland.zip` em [Releases](../../releases/latest).
 2. Extraia o arquivo inteiro e, dentro da pasta `BarIsland`, abra o `BarIsland.exe`. Não tire ele da pasta.
 3. No painel, ligue **Usar a barra nova**.
+4. Para a barra abrir sozinha ao ligar o computador, clique em **Sim, abrir junto com o Windows**.
 
 Precisa do Windows 11 de 64 bits. Não precisa instalar mais nada.
 

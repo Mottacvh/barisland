@@ -34,6 +34,7 @@ public partial class App : Application
         if (!primeiro) { chamar.Set(); Shutdown(); return; }
         ThreadPool.RegisterWaitForSingleObject(chamar, (_, _) => Dispatcher.BeginInvoke(AbrirPainel), null, -1, false);
 
+        ComWindows.Consertar();
         Cfg = Config.Carregar();
         Destacar(Cfg.Destaque);
         Barra = new Barra(Cfg);
@@ -63,12 +64,30 @@ public partial class App : Application
         var itens = bandeja.ContextMenuStrip.Items;
         itens.Add("Abrir painel", null, (_, _) => AbrirPainel());
         itens.Add("Mostrar/esconder a barra", null, (_, _) => AlternarBarra());
+        var inicia = new Forms.ToolStripMenuItem("Iniciar junto com o Windows");
+        inicia.Click += (_, _) => { ComWindows.Ligar(!ComWindows.Ligado); painel?.Redesenhar(); };
+        bandeja.ContextMenuStrip.Opening += (_, _) => inicia.Checked = ComWindows.Ligado;
+        itens.Add(inicia);
         itens.Add("Fechar o BarIsland", null, (_, _) => Shutdown());
         if (!e.Args.Contains("--quieto")) AbrirPainel();
     }
 
     /// <summary>Troca a cor dos botões e detalhes do programa.</summary>
-    public static void Destacar(string cor) => Current.Resources["Destaque"] = new SolidColorBrush(Barra.LerCor(cor));
+    public static void Destacar(string cor)
+    {
+        Current.Resources["Destaque"] = new SolidColorBrush(Barra.LerCor(cor)); // a barra usa a cor exata
+        foreach (Window w in Current.Windows) if (w.Resources.Contains("Destaque")) Legivel(w);
+    }
+
+    public static bool Clara(Color c) => 0.299 * c.R + 0.587 * c.G + 0.114 * c.B > 165;
+
+    /// <summary>Nas janelas com texto branco em cima da cor, escurece as cores claras demais para dar para ler.</summary>
+    public static void Legivel(FrameworkElement w)
+    {
+        var c = ((SolidColorBrush)Current.Resources["Destaque"]).Color;
+        while (Clara(Color.FromRgb((byte)(c.R * 1.2 > 255 ? 255 : c.R * 1.2), (byte)(c.G * 1.2 > 255 ? 255 : c.G * 1.2), (byte)(c.B * 1.2 > 255 ? 255 : c.B * 1.2)))) c = Color.FromRgb((byte)(c.R * 0.93), (byte)(c.G * 0.93), (byte)(c.B * 0.93));
+        w.Resources["Destaque"] = new SolidColorBrush(c);
+    }
 
     public bool PainelEmUso => painel?.IsActive == true;
 

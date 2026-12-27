@@ -17,6 +17,7 @@ public partial class Escolher : Window
     {
         escolhido = aoEscolher;
         InitializeComponent();
+        App.Legivel(this);
         SourceInitialized += (_, _) => Painel.BarraEscura(this);
         Lista.ItemsSource = todos;
         Loaded += (_, _) => Busca.Focus();

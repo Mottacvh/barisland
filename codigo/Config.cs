@@ -143,6 +143,8 @@ public class Config
     public string NotchCor { get; set; } = "#000000";
     public DockCfg Dock { get; set; } = new();
     public string Destaque { get; set; } = "#7C3AED";
+    public List<string> CoresRecentes { get; set; } = new();
+    public bool DispensouInicio { get; set; } // clicou em "Agora não" no convite para iniciar com o Windows
     public bool AvisoBateria { get; set; } = true;
     public bool NotchAtivo { get; set; } = true;
     public bool NotchEncolher { get; set; } = true;

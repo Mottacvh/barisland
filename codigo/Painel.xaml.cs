@@ -14,7 +14,6 @@ namespace BarIsland;
 
 public partial class Painel : Window
 {
-    const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
     readonly Config cfg;
     readonly Barra barra;
     readonly Notch notch;
@@ -28,6 +27,7 @@ public partial class Painel : Window
     {
         cfg = c; barra = b; notch = n; ligarDock = ligar; mudouDock = mudou;
         InitializeComponent();
+        App.Legivel(this);
         SourceInitialized += (_, _) => BarraEscura(this);
         foreach (var (nome, icone, pag) in new (string, string, Action)[]
         {
@@ -50,6 +50,7 @@ public partial class Painel : Window
     void Inicio()
     {
         Titulo("Início", "Escolha um estilo pronto e depois ajuste do seu jeito.");
+        ConviteInicio();
         Chave(Cartao(), "Usar a barra nova", "Fica no lugar da barra do Windows. Desligue para voltar à original.", D.Ativa, v => { ligarDock(v); Redesenhar(); });
 
         var estilos = Cartao("Estilos da barra");
@@ -89,7 +90,8 @@ public partial class Painel : Window
         var novo = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
         var caixaNome = new TextBox { Tag = "Nome do estilo", MaxLength = 24 };
         AutomationProperties.SetName(caixaNome, "Nome do estilo");
-        var salvar = new Button { Content = "Salvar estilo atual", Margin = new Thickness(8, 0, 0, 0), Background = Cor(cfg.Destaque) };
+        var salvar = new Button { Content = "Salvar estilo atual", Margin = new Thickness(8, 0, 0, 0) };
+        salvar.SetResourceReference(BackgroundProperty, "Destaque");
         salvar.Click += (_, _) =>
         {
             string n = caixaNome.Text.Trim();
@@ -189,7 +191,7 @@ public partial class Painel : Window
         Regua(c, "Grossura", 0, 6, "px", D.ContornoPx, v => D.ContornoPx = (int)v);
         var l = Linha(c, "Cor do contorno");
         Botao(l, "Suave", () => { D.ContornoCor = ""; Mudou(); });
-        Paleta(l, () => D.ContornoCor, v => { D.ContornoCor = v; if (D.ContornoPx == 0) D.ContornoPx = 2; Mudou(); Redesenhar(); });
+        Paleta(l, () => D.ContornoCor, v => { D.ContornoCor = v; if (D.ContornoPx == 0) D.ContornoPx = 2; Mudou(); Redesenhar(); }, v => { D.ContornoCor = v; if (D.ContornoPx == 0) D.ContornoPx = 2; mudouDock(); });
     }
 
     void Posicao()
@@ -237,7 +239,7 @@ public partial class Painel : Window
         {
             var l = Linha(c, "Cor do neon");
             Botao(l, "Cor de destaque", () => { D.AuraCor = ""; Mudou(); });
-            Paleta(l, () => D.AuraCor, v => { D.AuraCor = v; Mudou(); });
+            Paleta(l, () => D.AuraCor, v => { D.AuraCor = v; Mudou(); }, v => { D.AuraCor = v; mudouDock(); });
         }
 
         c = Cartao("Na barra");
@@ -252,15 +254,30 @@ public partial class Painel : Window
     }
 
     /// <summary>Cores prontas mais o seletor completo.</summary>
-    void Paleta(Panel l, Func<string> atual, Action<string> usar)
+    void Paleta(Panel l, Func<string> atual, Action<string> usar, Action<string> ver)
     {
         foreach (var cor in new[] { "#7C3AED", "#2563EB", "#0891B2", "#16A34A", "#EAB308", "#EA580C", "#DC2626", "#DB2777", "#FFFFFF", "#000000" }) Bolinha(l, cor, () => usar(cor));
-        Botao(l, "Outra...", () =>
+        Botao(l, "Mais cores", () => PedirCor(atual(), ver, usar));
+    }
+
+    /// <summary>Abre a janela de cor. A barra muda ao vivo; se cancelar, volta como estava.</summary>
+    void PedirCor(string atual, Action<string> ver, Action<string> usar)
+    {
+        var antes = cfg.TirarEstilo("antes");
+        string ilha = cfg.IlhaCor, not = cfg.NotchCor;
+        var d = new EscolherCor(EscolherCor.Codigo(atual) ?? cfg.Destaque, cfg.CoresRecentes, ver) { Owner = this };
+        if (d.ShowDialog() == true)
         {
-            var a = Barra.LerCor(atual());
-            using var d = new Forms.ColorDialog { FullOpen = true, Color = System.Drawing.Color.FromArgb(a.R, a.G, a.B) };
-            if (d.ShowDialog() == Forms.DialogResult.OK) usar($"#{d.Color.R:X2}{d.Color.G:X2}{d.Color.B:X2}");
-        });
+            cfg.CoresRecentes.Remove(d.Cor);
+            cfg.CoresRecentes.Insert(0, d.Cor);
+            if (cfg.CoresRecentes.Count > 9) cfg.CoresRecentes.RemoveRange(9, cfg.CoresRecentes.Count - 9);
+            usar(d.Cor);
+            cfg.Salvar();
+            return;
+        }
+        cfg.UsarEstilo(antes);
+        cfg.IlhaCor = ilha; cfg.NotchCor = not;
+        App.Destacar(cfg.Destaque); barra.Aplicar(); notch.Formato(); Mudou();
     }
 
     void Cores()
@@ -271,10 +288,10 @@ public partial class Painel : Window
             ("Padrão", "padrao"), ("Cor fixa", "cor"), ("Degradê", "degrade"), ("Arco-íris", "arcoiris"), ("Horário", "horario"), ("Capa da música", "musica"));
         bool deg = cfg.ModoCor == "degrade";
         void Usar() { if (cfg.ModoCor != "degrade") cfg.ModoCor = "cor"; barra.Aplicar(); cfg.Salvar(); Redesenhar(); }
-        Paleta(Linha(c, deg ? "Primeira cor" : "Cor fixa"), () => cfg.Cor, v => { cfg.Cor = v; Usar(); });
+        Paleta(Linha(c, deg ? "Primeira cor" : "Cor fixa"), () => cfg.Cor, v => { cfg.Cor = v; Usar(); }, v => { cfg.Cor = v; if (cfg.ModoCor != "degrade") cfg.ModoCor = "cor"; barra.Aplicar(); });
         if (deg)
         {
-            Paleta(Linha(c, "Segunda cor"), () => cfg.Cor2, v => { cfg.Cor2 = v; Usar(); });
+            Paleta(Linha(c, "Segunda cor"), () => cfg.Cor2, v => { cfg.Cor2 = v; Usar(); }, v => { cfg.Cor2 = v; barra.Aplicar(); });
             c.Children.Add(new TextBlock { Text = "O degradê aparece na barra nova. A do Windows usa só a primeira cor.", FontSize = 12, Foreground = Suave });
         }
         var t = Cartao("Transparência");
@@ -289,6 +306,7 @@ public partial class Painel : Window
         var b = Linha(Cartao("Cor dos botões e detalhes"));
         foreach (var cor in new[] { "#7C3AED", "#4F46E5", "#2563EB", "#0E7490", "#15803D", "#C2410C", "#DC2626", "#BE185D" })
             Bolinha(b, cor, () => { cfg.Destaque = cor; App.Destacar(cor); cfg.Salvar(); });
+        Botao(b, "Mais cores", () => PedirCor(cfg.Destaque, v => { cfg.Destaque = v; App.Destacar(v); }, v => { cfg.Destaque = v; App.Destacar(v); Mudou(); }));
     }
 
     void Itens()
@@ -348,10 +366,11 @@ public partial class Painel : Window
         });
     }
 
-    void CoresTopo(Panel c, Action<string> usar)
+    void CoresTopo(Panel c, Func<string> atual, Action<string> usar)
     {
         var l = Linha(c, "Cor do fundo");
         foreach (var cor in new[] { "#000000", "#18181E", "#1E1B4B", "#0C2A3F", "#0B3B24", "#431407", "#4A0D2B" }) Bolinha(l, cor, () => { usar(cor); cfg.Salvar(); notch.Formato(); });
+        Botao(l, "Mais cores", () => PedirCor(atual(), v => { usar(v); notch.Formato(); }, v => { usar(v); notch.Formato(); }));
     }
 
     void AvisoBateria(Panel c) => Chave(c, "Avisar quando a bateria chegar a 20%", null, cfg.AvisoBateria, v => { cfg.AvisoBateria = v; cfg.Salvar(); });
@@ -368,7 +387,7 @@ public partial class Painel : Window
         Regua(c, "Altura", 24, 56, "px", cfg.NotchAltura, v => { cfg.NotchAltura = (int)v; notch.Formato(); });
         Regua(c, "Arredondamento", 0, 100, "%", cfg.NotchCanto, v => { cfg.NotchCanto = (int)v; notch.Formato(); });
         Regua(c, "Fundo", 30, 100, "%", cfg.NotchFundo, v => { cfg.NotchFundo = (int)v; notch.Formato(); });
-        CoresTopo(c, v => cfg.NotchCor = v);
+        CoresTopo(c, () => cfg.NotchCor, v => cfg.NotchCor = v);
     }
 
     void PagIlha()
@@ -388,7 +407,7 @@ public partial class Painel : Window
         Regua(c, "Altura", 24, 56, "px", cfg.IlhaAltura, v => { cfg.IlhaAltura = (int)v; notch.Formato(); });
         Regua(c, "Distância do topo", 0, 40, "px", cfg.IlhaDistancia, v => { cfg.IlhaDistancia = (int)v; notch.Formato(); });
         Regua(c, "Fundo", 30, 100, "%", cfg.IlhaFundo, v => { cfg.IlhaFundo = (int)v; notch.Formato(); });
-        CoresTopo(c, v => cfg.IlhaCor = v);
+        CoresTopo(c, () => cfg.IlhaCor, v => cfg.IlhaCor = v);
     }
 
     void Original()
@@ -410,13 +429,7 @@ public partial class Painel : Window
     {
         Titulo("Geral", null);
         var c = Cartao();
-        bool inicia;
-        using (var k = Registry.CurrentUser.OpenSubKey(Run)) inicia = k?.GetValue("BarIsland") != null;
-        Chave(c, "Iniciar junto com o Windows", null, inicia, v =>
-        {
-            using var k = Registry.CurrentUser.CreateSubKey(Run);
-            if (v) k.SetValue("BarIsland", $"\"{Environment.ProcessPath}\" --quieto"); else k.DeleteValue("BarIsland", false);
-        });
+        Chave(c, "Iniciar junto com o Windows", "Ao ligar o computador, a barra já aparece sozinha, sem abrir este painel.", ComWindows.Ligado, ComWindows.Ligar);
         c = Cartao("Atalhos do teclado");
         c.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Suave, LineHeight = 24,
             Text = "Ctrl+Alt+B  esconde ou mostra a barra\nCtrl+Alt+N  abre o notch" + (notch.TeclasOk ? "" : "\nOutro programa já usa um desses atalhos, então ele pode não funcionar.") });
@@ -430,6 +443,24 @@ public partial class Painel : Window
         Botao(Linha(c), "Desinstalar o BarIsland", Desinstala, "#DC2626");
     }
 
+    /// <summary>Convite na primeira página, até a pessoa ligar ou dispensar.</summary>
+    void ConviteInicio()
+    {
+        if (cfg.DispensouInicio || !D.Ativa || ComWindows.Ligado) return;
+        var c = Cartao("Quer que a barra abra sozinha?");
+        ((Border)c.Parent).BorderThickness = new Thickness(1);
+        ((Border)c.Parent).SetResourceReference(Border.BorderBrushProperty, "Destaque");
+        c.Children.Add(new TextBlock { Text = "Hoje, ao ligar o computador, volta a barra do Windows até você abrir o BarIsland. Com isto ligado, a sua barra já aparece pronta. Dá para mudar depois em Geral.", Foreground = Suave, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+        var l = Linha(c);
+        Botao(l, "Sim, abrir junto com o Windows", () =>
+        {
+            ComWindows.Ligar(true);
+            c.Children.Clear();
+            c.Children.Add(new TextBlock { Text = "✓  Pronto! A barra vai abrir sozinha quando você ligar o computador.", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        }, cfg.Destaque);
+        Botao(l, "Agora não", () => { cfg.DispensouInicio = true; cfg.Salvar(); Redesenhar(); });
+    }
+
     void Desinstala()
     {
         if (MessageBox.Show(this, "Quer mesmo desinstalar o BarIsland?\n\nA barra do Windows volta ao normal e o programa é apagado.", "Desinstalar", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
@@ -437,7 +468,7 @@ public partial class Painel : Window
         if (tudo is not (MessageBoxResult.Yes or MessageBoxResult.No)) return;
 
         ligarDock(false); barra.RestaurarTudo();
-        using (var k = Registry.CurrentUser.OpenSubKey(Run, true)) k?.DeleteValue("BarIsland", false);
+        ComWindows.Ligar(false);
         string exe = Environment.ProcessPath, pasta = AppContext.BaseDirectory;
         Desinstalar.Atalhos(new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.Programs }.Select(Environment.GetFolderPath), exe);
         cfg.Salvar();
@@ -487,6 +518,7 @@ public partial class Painel : Window
     void Botao(Panel p, string nome, Action a, string cor = "#33333D")
     {
         var b = new Button { Content = nome, Margin = new Thickness(0, 0, 8, 8), Background = Cor(cor) };
+        if (App.Clara(((SolidColorBrush)b.Background).Color)) b.Foreground = Cor("#17171C");
         b.Click += (_, _) => a();
         p.Children.Add(b);
     }

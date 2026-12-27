@@ -6,59 +6,53 @@
 <title>BarIsland: personalizar a barra de tarefas do Windows 11</title>
 <meta name="description" content="Programa grátis para personalizar a barra de tarefas do Windows 11: cor, transparência, cantos arredondados, efeitos, notch e ilha dinâmica.">
 <link rel="canonical" href="https://mottacvh.github.io/barisland/">
+<link rel="alternate" hreflang="pt-BR" href="https://mottacvh.github.io/barisland/">
+<link rel="alternate" hreflang="en" href="https://mottacvh.github.io/barisland/en/">
+<link rel="alternate" hreflang="x-default" href="https://mottacvh.github.io/barisland/en/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="BarIsland: a barra do Windows 11, do seu jeito">
-<meta property="og:description" content="Mude a cor, arredonde, coloque efeitos e ganhe uma ilha dinâmica. Grátis e de código aberto.">
+<meta property="og:title" content="A barra do Windows 11, do seu jeito">
+<meta property="og:description" content="Programa grátis para personalizar a barra de tarefas do Windows 11: cor, transparência, cantos arredondados, efeitos, notch e ilha dinâmica.">
 <meta property="og:image" content="https://mottacvh.github.io/barisland/imagens/capa.png">
 <meta property="og:url" content="https://mottacvh.github.io/barisland/">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#07080e">
 <link rel="icon" href="codigo/icone.ico">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"BarIsland","operatingSystem":"Windows 11","applicationCategory":"UtilitiesApplication","description":"Programa grátis para personalizar a barra de tarefas do Windows 11.","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"url":"https://mottacvh.github.io/barisland/","image":"https://mottacvh.github.io/barisland/imagens/capa.png"}
-</script>
-<style>
-:root{color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:#0e0e12;color:#e7e7ec;font:17px/1.6 "Segoe UI",system-ui,sans-serif}
-main{max-width:920px;margin:0 auto;padding:0 20px 64px}
-.ilha{width:130px;height:34px;border-radius:17px;background:#fff;margin:20px auto 72px}
-h1{font-size:clamp(32px,6vw,52px);line-height:1.1;text-align:center;text-wrap:balance;margin:0 0 18px}
-.sub{text-align:center;color:#a1a1aa;max-width:620px;margin:0 auto 32px}
-.acao{text-align:center;margin-bottom:64px}
-.baixar{display:inline-block;padding:14px 40px;border-radius:999px;background:#7c3aed;color:#fff;font-weight:600;text-decoration:none}
-.baixar:hover{background:#6d28d9}
-.acao small{display:block;margin-top:12px;color:#a1a1aa}
-h2{font-size:26px;margin:56px 0 8px}
-img{max-width:100%;height:auto;display:block;border-radius:14px;margin:20px 0}
-a{color:#b79bff}
-li{margin:6px 0}
-</style>
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "BarIsland", "operatingSystem": "Windows 11", "applicationCategory": "UtilitiesApplication", "description": "Programa grátis para personalizar a barra de tarefas do Windows 11: cor, transparência, cantos arredondados, efeitos, notch e ilha dinâmica.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}, "url": "https://mottacvh.github.io/barisland/", "downloadUrl": "https://github.com/Mottacvh/barisland/releases/latest/download/BarIsland.zip", "image": "https://mottacvh.github.io/barisland/imagens/capa.png"}</script>
 </head>
-<body>
+<body data-borda="baixo">
+<div class="ilha"><button class="mini vivo" type="button" aria-label="Abrir a ilha dinâmica" aria-expanded="false"><i class="capa"></i><span></span><i class="ondas"><i></i><i></i><i></i><i></i></i></button>
+<div class="aviso-i" role="status" data-musica="Música nova" data-artista="Seu artista" data-carregando="Carregando" data-timer="O timer acabou!"></div>
+<div class="cheia"><i class="capa"></i><div><b>Sua música aqui</b><span>Demonstração, sem som</span></div><div class="tempo"><button id="tocar" type="button" data-pausar="Pausar" data-tocar="Tocar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d=""/></svg></button><i class="trilho"><i style="width:38%"></i></i></div></div></div>
 <main>
-<div class="ilha" aria-hidden="true"></div>
-<h1>Personalize a barra de tarefas do Windows 11</h1>
-<p class="sub">O BarIsland é um programa grátis e de código aberto que troca a barra do Windows por uma do seu jeito, com ilha dinâmica no topo da tela.</p>
-<div class="acao"><a class="baixar" href="https://github.com/Mottacvh/barisland/releases/latest">Baixar grátis</a><small>Windows 11 de 64 bits. Extraia o zip e abra o BarIsland.exe.</small></div>
-<img src="imagens/barra.png" width="1382" height="128" alt="Barra de tarefas do Windows 11 arredondada e centralizada">
-
-<h2>Mude a cor, o tamanho e os cantos</h2>
-<p>Deixe a barra de tarefas transparente, colorida, em degradê ou arco-íris. Escolha quanto arredondar e coloque embaixo, em cima ou dos lados.</p>
-<img src="imagens/painel.png" width="1328" height="933" loading="lazy" alt="Painel do BarIsland para personalizar a barra de tarefas">
-
-<h2>Ilha dinâmica no Windows</h2>
-<p>Uma pílula no topo da tela mostra a música, o timer, o volume e o carregador. Se preferir, use o formato notch.</p>
-<img src="imagens/ilha.png" width="1000" height="330" loading="lazy" alt="Ilha dinâmica (Dynamic Island) no Windows 11 com música, volume e timer">
-
-<h2>Efeitos</h2>
-<p>Ícones em onda, confete ao clicar, neon, sombra e contorno arco-íris.</p>
-<img src="imagens/efeitos.png" width="1382" height="570" loading="lazy" alt="Efeitos da barra de tarefas: confete, onda e neon">
-
-<h2>Perguntas comuns</h2>
-<p><strong>Dá para voltar à barra original?</strong> Sim. Clique com o botão direito na barra e escolha “Voltar para a barra do Windows”.</p>
-<p><strong>Ele envia meus dados?</strong> Não. Notas e configurações ficam só no seu computador.</p>
-<p><strong>Por que o Windows mostra um aviso?</strong> Porque o programa não tem assinatura digital paga. O código é aberto para quem quiser conferir.</p>
-<p><a href="https://github.com/Mottacvh/barisland">Ver o código no GitHub</a> · <a href="https://github.com/Mottacvh/barisland/blob/main/README.en.md">English</a></p>
+<header class="faixa topo" id="inicio"><svg class="morros" viewBox="0 0 1440 500" preserveAspectRatio="none" aria-hidden="true"><path class="m1" d="M-9 210C190 90 340 80 560 170s420 90 889-70v409H-9z"/><path class="m2" d="M-9 300c250-100 470-80 729 0s480 40 729-80v289H-9z"/><path class="m3" d="M-9 390c300-80 520-10 809 0s460-50 649-100v219H-9z"/><path class="m4" d="M-9 460c400-50 900 20 1458-40v89H-9z"/></svg>
+<div class="meio"><a class="lingua" href="en/" hreflang="en" lang="en">English</a>
+<div class="abre"><h1>A barra do Windows&nbsp;11, do seu jeito</h1><section><p>Mude a cor, a forma e o lugar da barra de tarefas e ganhe uma ilha dinâmica no topo da tela.</p><div><a class="bt" href="https://github.com/Mottacvh/barisland/releases/latest/download/BarIsland.zip">Baixar grátis</a><small>Windows 11 de 64 bits, 79 MB</small></div></section></div>
+<p class="dica">Este painel funciona. Mexa nele e veja a barra desta página mudar.</p>
+<div class="painel" id="painel" role="group" aria-label="Painel do BarIsland para testar"><nav class="menu" aria-label="Páginas do painel"><b>BarIsland</b></nav><div class="pagina"><noscript><img src="imagens/painel.png" width="1328" height="933" alt="Painel do BarIsland para personalizar a barra de tarefas"></noscript></div></div>
+</div></header>
+<section class="faixa" id="ilha"><div class="meio par"><div><h2>Uma ilha que avisa e some</h2><p>A pílula no topo desta página é a ilha dinâmica. Ela cresce quando algo acontece e volta ao tamanho dela. No programa, passe o mouse para abrir música, relógio, notas e sistema.</p><div class="disparos"><button type="button" data-aviso="musica"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Trocar a música</button><button type="button" data-aviso="volume"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/></svg>Mudar o volume</button><button type="button" data-aviso="carregador"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 9-13h-6z"/></svg>Ligar o carregador</button><button type="button" data-aviso="timer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.500 2M9 2h6"/></svg>Acabar o timer</button></div></div><div class="palco"><img src="imagens/notch.png" width="870" height="450" loading="lazy" alt="Ilha aberta no BarIsland, com relógio, cronômetro e timer"></div></div></section>
+<section class="faixa" style="padding-top:0"><div class="meio"><h2>E no dia a dia</h2><dl class="lista"><div><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="13" height="10" rx="2"/><path d="M8 18h11a2 2 0 002-2V9"/></svg><dt>Miniaturas das janelas</dt><dd>Pare o mouse em cima de um programa aberto para ver as janelas dele.</dd></div>
+<div><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 7 4 4H6l4-4zM12 14v7"/></svg><dt>Programas fixados</dt><dd>Arraste um programa ou arquivo para cima da barra e ele fica ali.</dd></div>
+<div><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M12 4v10M8 10l4 4 4-4"/></svg><dt>Barra que se esconde</dt><dd>Ela some quando você não usa e volta ao encostar o mouse na borda.</dd></div>
+<div><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 11h6M9 15h6"/></svg><dt>Notas e lembretes</dt><dd>Anote na ilha e receba um aviso na hora marcada.</dd></div>
+<div><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1116 0M12 15l4-5"/></svg><dt>Uso do computador</dt><dd>Processador, memória, bateria e disco em um lugar só.</dd></div>
+<div><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.700 5.800 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.8z"/></svg><dt>Seus estilos guardados</dt><dd>Salve o visual que você montou ou mande em um arquivo para um amigo.</dd></div>
+</dl></div></section>
+<section class="faixa instalar" id="instalar"><div class="meio"><h2>Instale em três passos</h2><ol class="passos"><li><h3>Baixe e extraia o zip</h3><p>Clique nele com o botão direito e escolha “Extrair tudo”. Deixe os arquivos juntos na pasta.</p></li>
+<li><h3>Abra o BarIsland.exe</h3><p>Não precisa instalar nada. O painel abre na hora.</p></li>
+<li><h3>Ligue “Usar a barra nova”</h3><p>Ligue também “Iniciar junto com o Windows”, logo abaixo, se quiser ela pronta sempre que ligar o computador.</p></li>
+</ol>
+<div class="azul"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM12 8v5M12 16h.01"/></svg><div><h3>Se aparecer “O Windows protegeu o computador”</h3><p>O aviso vem porque o programa não tem assinatura digital paga. Se você baixou por esta página, clique em “Mais informações” e depois em “Executar assim mesmo”. O código é aberto para quem quiser conferir.</p></div></div></div></section>
+<section class="faixa" id="perguntas"><div class="meio duvidas"><h2>Perguntas comuns</h2><div><details open><summary>Dá para voltar à barra original?</summary><p>Sim. Clique com o botão direito na barra e escolha “Voltar para a barra do Windows”. Para tirar o programa, vá em Geral e clique em “Desinstalar o BarIsland”.</p></details>
+<details><summary>Ele envia meus dados?</summary><p>Não. Notas e configurações ficam só no seu computador.</p></details>
+<details><summary>Funciona no Windows 10?</summary><p>Não. Ele foi feito para o Windows 11 de 64 bits.</p></details>
+<details><summary>Como eu atualizo?</summary><p>Feche o BarIsland, baixe o zip novo e troque a pasta. Suas configurações continuam salvas.</p></details>
+<details><summary>Achei um defeito. Onde eu aviso?</summary><p>Na página do projeto no GitHub, em “Issues”.</p></details>
+</div></div></section>
 </main>
+<footer class="faixa fim"><svg class="morros" viewBox="0 0 1440 500" preserveAspectRatio="none" aria-hidden="true"><path class="m1" d="M-9 210C190 90 340 80 560 170s420 90 889-70v409H-9z"/><path class="m2" d="M-9 300c250-100 470-80 729 0s480 40 729-80v289H-9z"/><path class="m3" d="M-9 390c300-80 520-10 809 0s460-50 649-100v219H-9z"/><path class="m4" d="M-9 460c400-50 900 20 1458-40v89H-9z"/></svg><div class="meio"><h2>Gostou da sua barra? Leve para o Windows</h2><a class="bt" href="https://github.com/Mottacvh/barisland/releases/latest/download/BarIsland.zip">Baixar grátis</a><a class="bt leve" href="https://github.com/Mottacvh/barisland">Ver o código</a><p>BarIsland é um projeto independente, de código aberto (licença MIT), sem ligação com a Microsoft.</p></div></footer>
+<nav class="dock" aria-label="Navegação do site"><div class="fundo"></div><div class="borda"></div><ul><li><a href="#inicio" aria-label="Início" class=ini><svg class=i viewBox="0 0 24 24" aria-hidden=true></svg><i class="marca"></i></a></li><li><a href="#painel" aria-label="Painel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><i class="marca"></i></a></li><li><a href="#ilha" aria-label="Ilha"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="4"/></svg><i class="marca"></i></a></li><li><a href="#instalar" aria-label="Instalar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><i class="marca"></i></a></li><li><a href="#perguntas" aria-label="Perguntas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 113.600 2.300c-.8.400-1.100.9-1.100 1.700M12 16.800h.01"/></svg><i class="marca"></i></a></li><li><a href="https://github.com/Mottacvh/barisland" aria-label="Código no GitHub"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><i class="marca"></i></a></li><li class="hora"><b></b><span></span></li></ul></nav>
+<script src="site.js"></script>
 </body>
 </html>

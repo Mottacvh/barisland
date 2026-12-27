@@ -34,13 +34,18 @@
               <TextBlock x:Name="Musica" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
               <TextBlock x:Name="Artista" Foreground="{StaticResource Suave}" TextTrimming="CharacterEllipsis" Margin="0,2,0,6"/>
               <StackPanel x:Name="Tempo">
-                <Border Background="Transparent" Padding="0,6" Cursor="Hand" MouseLeftButtonDown="Pular" ToolTip="Clique para ir a esse ponto"><ProgressBar x:Name="Progresso" Maximum="1"/></Border>
+                <Border x:Name="Linha" Background="Transparent" Padding="0,2" Cursor="Hand" ToolTip="Clique ou arraste para mudar o minuto"
+                        MouseLeftButtonDown="LinhaDesceu" MouseMove="LinhaMoveu" MouseLeftButtonUp="LinhaSoltou" LostMouseCapture="LinhaPerdeu">
+                  <Slider x:Name="Progresso" Maximum="1" IsHitTestVisible="False" Focusable="False"/></Border>
                 <DockPanel><TextBlock x:Name="Agora" FontSize="11" Foreground="{StaticResource Suave}"/><TextBlock x:Name="Fim" FontSize="11" Foreground="{StaticResource Suave}" HorizontalAlignment="Right"/></DockPanel>
               </StackPanel>
               <StackPanel x:Name="Controles" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
-                <Button Content="&#xE892;" ToolTip="Voltar" FontFamily="Segoe MDL2 Assets" FontSize="16" Click="Anterior"/>
+                <StackPanel.Resources><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35"/></Trigger></Style.Triggers></Style></StackPanel.Resources>
+                <Button x:Name="VoltarBt" Content="&#xE892;" ToolTip="Voltar" ToolTipService.ShowOnDisabled="True" FontFamily="Segoe MDL2 Assets" FontSize="16" Click="Anterior"/>
+                <Button x:Name="Menos10" Content="−10" ToolTip="Voltar 10 segundos" FontSize="12" Margin="6,0,0,0" Click="Menos10_Click"/>
                 <Button x:Name="Tocar" Content="&#xE768;" ToolTip="Tocar ou pausar" FontFamily="Segoe MDL2 Assets" FontSize="20" Margin="10,0" Background="{DynamicResource Destaque}" Click="TocarPausar"/>
-                <Button Content="&#xE893;" ToolTip="Pular" FontFamily="Segoe MDL2 Assets" FontSize="16" Click="Proxima"/>
+                <Button x:Name="Mais10" Content="+10" ToolTip="Avançar 10 segundos" FontSize="12" Margin="0,0,6,0" Click="Mais10_Click"/>
+                <Button x:Name="PularBt" Content="&#xE893;" ToolTip="Pular" ToolTipService.ShowOnDisabled="True" FontFamily="Segoe MDL2 Assets" FontSize="16" Click="Proxima"/>
               </StackPanel>
               <DockPanel x:Name="Som" Margin="0,10,0,0">
                 <Button x:Name="MudoBt" Content="&#xE767;" ToolTip="Ligar ou desligar o som" FontFamily="Segoe MDL2 Assets" FontSize="14" Padding="7,5" Background="Transparent" Click="Mudo_Click"/>

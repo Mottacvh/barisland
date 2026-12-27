@@ -141,6 +141,7 @@ public class Barra
             substituida = true;
             Escondida = false;
             Esconder(true);
+            Reesconder();
         }
         else
         {
@@ -166,6 +167,7 @@ public class Barra
 
     /// <summary>A janelinha dos ícones escondidos está aberta (ou abrindo).</summary>
     public bool OcultosAbertos { get; private set; }
+    bool fecharOcultos;
 
     /// <summary>
     /// Abre só a janelinha dos ícones escondidos, perto do ponto dado. Ela pertence à barra do Windows,
@@ -173,8 +175,11 @@ public class Barra
     /// </summary>
     public async void AbrirOcultos(int x, int y, string borda)
     {
-        if (!substituida || OcultosAbertos) return;
+        if (!substituida) return;
+        if (OcultosAbertos) { fecharOcultos = true; return; } // segundo clique fecha
         OcultosAbertos = true;
+        fecharOcultos = false;
+        var antes = GetForegroundWindow();
         try
         {
             foreach (var h in Originais())
@@ -201,7 +206,18 @@ public class Barra
             for (int i = 0; IsWindowVisible(j) && substituida; i++)
             {
                 if (i < 8) Encostar(j, x, y, borda); // o Windows ainda ajusta o lugar logo que ela abre
-                await System.Threading.Tasks.Task.Delay(i < 8 ? 30 : 150);
+                if (fecharOcultos)
+                {
+                    fecharOcultos = false;
+                    // Ela fecha ao perder o foco, que volta para a janela em uso antes. Se não fechar, tenta o Esc
+                    if (antes != IntPtr.Zero) MinhaBarra.Janelas.Focar(antes);
+                    if (!await Esperar(() => !IsWindowVisible(j), 350) && ClasseDaFrente() is JanelaOcultos or "Shell_TrayWnd")
+                    {
+                        MinhaBarra.Janelas.Tecla(0x1B);
+                        await Esperar(() => !IsWindowVisible(j), 350);
+                    }
+                }
+                await System.Threading.Tasks.Task.Delay(i < 8 ? 30 : 60);
             }
         }
         finally
@@ -246,7 +262,7 @@ public class Barra
     // Ao mudar uma opção, o Explorer costuma mostrar a barra dele de novo: esconde sem esperar o relógio
     async void Reesconder()
     {
-        for (int i = 0; i < 12 && substituida; i++) { ManterEscondida(); await System.Threading.Tasks.Task.Delay(50); }
+        for (int i = 0; i < 40 && substituida; i++) { ManterEscondida(); await System.Threading.Tasks.Task.Delay(50); }
     }
 
     void ManterEscondida()

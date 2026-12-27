@@ -203,22 +203,42 @@ public partial class Notch : Window
             var todas = midias.GetSessions();
             bool Toca(GlobalSystemMediaTransportControlsSession x) => x.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             bool Spotify(GlobalSystemMediaTransportControlsSession x) => x.SourceAppUserModelId.Contains("spotify", StringComparison.OrdinalIgnoreCase);
-            sessao = todas.FirstOrDefault(x => Spotify(x) && Toca(x)) ?? todas.FirstOrDefault(Toca) ?? todas.FirstOrDefault(Spotify) ?? midias.GetCurrentSession();
+            // Vídeo travado diz que está tocando, mas com velocidade 0: não pode passar na frente do que toca de verdade
+            bool Anda(GlobalSystemMediaTransportControlsSession x) => Toca(x) && x.GetPlaybackInfo().PlaybackRate != 0;
+            bool Travada(GlobalSystemMediaTransportControlsSession x) => Toca(x) && !Anda(x);
+            // Sem nada tocando, continua no último player: senão, ao pausar, os botões passariam a mandar em outro
+            sessao = todas.FirstOrDefault(x => Spotify(x) && Anda(x)) ?? todas.FirstOrDefault(Anda)
+                ?? todas.FirstOrDefault(x => x.SourceAppUserModelId == ultimo)
+                ?? todas.FirstOrDefault(Spotify) ?? todas.FirstOrDefault(x => !Travada(x)) ?? todas.FirstOrDefault();
+            ultimo = sessao?.SourceAppUserModelId;
             if (sessao == null) { SemMusica(); return; }
             bool toca = Toca(sessao);
             var p = await sessao.TryGetMediaPropertiesAsync();
             Controles.Visibility = Tempo.Visibility = Visibility.Visible;
             Musica.Text = string.IsNullOrEmpty(p.Title) ? "Sem título" : p.Title;
-            Artista.Text = p.Artist;
+            Artista.Text = DateTime.Now < semResposta ? "O player não respondeu. Recarregue a página ou o app da música." : p.Artist;
             Tocar.Content = toca ? "\uE769" : "\uE768";
             tocando = toca ? "♪ " + p.Title : null;
+            var pode = Pode();
+            PularBt.IsEnabled = pode?.IsNextEnabled == true;
+            PularBt.ToolTip = PularBt.IsEnabled ? "Pular" : "O que está tocando não tem próxima";
+            bool mexe = pode?.IsPlaybackPositionEnabled == true;
+            VoltarBt.IsEnabled = pode?.IsPreviousEnabled == true || mexe;
+            VoltarBt.ToolTip = pode?.IsPreviousEnabled == true ? "Voltar" : mexe ? "Voltar ao começo" : "O que está tocando não tem anterior";
             var t = sessao.GetTimelineProperties();
-            var pos = t.Position + (toca ? DateTimeOffset.Now - t.LastUpdatedTime : TimeSpan.Zero);
-            Progresso.Value = t.EndTime > TimeSpan.Zero ? Math.Clamp(pos / t.EndTime, 0, 1) : 0;
-            bool temTempo = t.EndTime > TimeSpan.Zero;
-            if (temTempo && pos > t.EndTime) pos = t.EndTime;
-            static string Txt(TimeSpan x) => $"{(int)x.TotalMinutes}:{x.Seconds:00}";
-            Agora.Text = temTempo ? Txt(pos) : ""; Fim.Text = temTempo ? Txt(t.EndTime) : "";
+            var pos = t.Position + (toca ? (DateTimeOffset.Now - t.LastUpdatedTime) * (sessao.GetPlaybackInfo().PlaybackRate ?? 1) : TimeSpan.Zero);
+            if (pos > t.EndTime) pos = t.EndTime;
+            if (alvo is TimeSpan quer)
+            {
+                // Até o player confirmar, mostra o ponto pedido, para a bolinha não pular para trás
+                if (Math.Abs((pos - quer).TotalSeconds) < 3) alvo = null;
+                else if ((DateTime.Now - pediuAlvo).TotalSeconds > 2) { alvo = null; semResposta = DateTime.Now.AddSeconds(5); }
+                else pos = quer;
+            }
+            duracao = t.EndTime;
+            Linha.IsEnabled = mexe && duracao > TimeSpan.Zero;
+            Menos10.Visibility = Mais10.Visibility = Linha.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
+            if (!puxando) MostrarPosicao(pos);
             string id = p.Title + "|" + p.Artist;
             if (id != faixa)
             {
@@ -253,25 +273,98 @@ public partial class Notch : Window
     async void Comando(Func<GlobalSystemMediaTransportControlsSession, Windows.Foundation.IAsyncOperation<bool>> f)
     {
         if (sessao == null) return;
-        try { await f(sessao); } catch (Exception) { }
+        try
+        {
+            await f(sessao);
+            await Task.Delay(200); // o player demora um instante para contar a novidade
+            await LerMusica();
+        }
+        catch (Exception) { }
     }
+
+    GlobalSystemMediaTransportControlsSessionPlaybackControls Pode()
+    {
+        try { return sessao?.GetPlaybackInfo()?.Controls; } catch (Exception) { return null; }
+    }
+
     /// <summary>Botões de música da barra: -1 volta, 0 toca ou pausa, 1 pula.</summary>
     public async void Musica_(int n)
     {
         if (sessao == null) await LerMusica();
+        // Um som avisa quando o que está tocando não aceita o comando
+        if (sessao == null || (n > 0 && Pode()?.IsNextEnabled != true)) { System.Media.SystemSounds.Exclamation.Play(); return; }
         if (n < 0) Anterior(null, null); else if (n > 0) Proxima(null, null); else TocarPausar(null, null);
     }
-    void Anterior(object s, RoutedEventArgs e) => Comando(x => x.TrySkipPreviousAsync());
-    void Proxima(object s, RoutedEventArgs e) => Comando(x => x.TrySkipNextAsync());
-    void TocarPausar(object s, RoutedEventArgs e) => Comando(x => x.TryTogglePlayPauseAsync());
-
-    void Pular(object s, MouseButtonEventArgs e)
+    void Anterior(object s, RoutedEventArgs e)
     {
-        var t = sessao?.GetTimelineProperties();
-        if (t == null || t.EndTime <= TimeSpan.Zero) return;
-        double f = Math.Clamp(e.GetPosition(Progresso).X / Progresso.ActualWidth, 0, 1);
-        Comando(x => x.TryChangePlaybackPositionAsync((long)(t.EndTime.Ticks * f)));
+        // Vídeo sozinho não tem anterior: volta para o começo
+        if (Pode()?.IsPreviousEnabled == true) Comando(x => x.TrySkipPreviousAsync()); else IrPara(TimeSpan.Zero);
     }
+    void Proxima(object s, RoutedEventArgs e) => Comando(x => x.TrySkipNextAsync());
+    async void TocarPausar(object s, RoutedEventArgs e)
+    {
+        var x = sessao;
+        if (x == null) return;
+        try
+        {
+            var antes = x.GetPlaybackInfo().PlaybackStatus;
+            await x.TryTogglePlayPauseAsync();
+            for (int i = 0; i < 15 && x.GetPlaybackInfo().PlaybackStatus == antes; i++) await Task.Delay(100);
+            if (x.GetPlaybackInfo().PlaybackStatus == antes) semResposta = DateTime.Now.AddSeconds(5);
+            await LerMusica();
+        }
+        catch (Exception) { }
+    }
+    void Menos10_Click(object s, RoutedEventArgs e) => IrPara(posicao - TimeSpan.FromSeconds(10));
+    void Mais10_Click(object s, RoutedEventArgs e) => IrPara(posicao + TimeSpan.FromSeconds(10));
+
+    // ---------- minuto da música ----------
+    TimeSpan posicao, duracao;
+    TimeSpan? alvo;       // para onde pediu para ir; vale até o player confirmar
+    DateTime pediuAlvo;
+    bool puxando;
+    string ultimo; // player que os botões controlam
+    DateTime semResposta; // até quando mostrar o aviso
+
+    void IrPara(TimeSpan p)
+    {
+        if (duracao <= TimeSpan.Zero || Pode()?.IsPlaybackPositionEnabled != true) return;
+        p = p < TimeSpan.Zero ? TimeSpan.Zero : p > duracao ? duracao : p;
+        alvo = p; pediuAlvo = DateTime.Now;
+        MostrarPosicao(p);
+        Comando(x => x.TryChangePlaybackPositionAsync(p.Ticks));
+    }
+
+    void MostrarPosicao(TimeSpan p)
+    {
+        static string Txt(TimeSpan x) => x.TotalHours >= 1 ? x.ToString(@"h\:mm\:ss") : $"{x.Minutes}:{x.Seconds:00}";
+        posicao = p;
+        bool tem = duracao > TimeSpan.Zero;
+        Progresso.Value = tem ? Math.Clamp(p / duracao, 0, 1) : 0;
+        Agora.Text = tem ? Txt(p) : ""; Fim.Text = tem ? Txt(duracao) : "";
+    }
+
+    internal void Puxar(double x)
+    {
+        const double meia = 7; // metade da bolinha
+        MostrarPosicao(duracao * Math.Clamp((x - meia) / Math.Max(1, Linha.ActualWidth - 2 * meia), 0, 1));
+    }
+
+    void LinhaDesceu(object s, MouseButtonEventArgs e)
+    {
+        if (duracao <= TimeSpan.Zero || !Linha.CaptureMouse()) return;
+        puxando = true;
+        Puxar(e.GetPosition(Linha).X);
+    }
+    void LinhaMoveu(object s, MouseEventArgs e) { if (puxando) Puxar(e.GetPosition(Linha).X); }
+    void LinhaSoltou(object s, MouseButtonEventArgs e)
+    {
+        if (!puxando) return;
+        puxando = false;
+        Linha.ReleaseMouseCapture();
+        IrPara(posicao);
+    }
+    void LinhaPerdeu(object s, MouseEventArgs e) => puxando = false;
 
     void LerSom()
     {

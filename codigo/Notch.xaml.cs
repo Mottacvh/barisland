@@ -158,12 +158,12 @@ public partial class Notch : Window
         {
             double d = dt / passos;
             // Abrindo passa um tiquinho do ponto e volta; fechando chega direto
-            foreach (var m in new[] { mLarg, mAlt }) m.Andar(d, abrindo ? 15 : 17, abrindo ? 0.78 : 1);
-            mCanto.Andar(d, 17, 1);
+            foreach (var m in new[] { mLarg, mAlt }) m.Andar(d, abrindo ? 15 : 25, abrindo ? 0.78 : 1);
+            mCanto.Andar(d, abrindo ? 17 : 25, 1);
             mCheio.Andar(d, abrindo ? 13 : 30, 1);
-            mMini.Andar(d, abrindo ? 30 : 13, 1);
+            mMini.Andar(d, abrindo ? 30 : 20, 1);
             mAviso.Andar(d, 13, 1);
-            mDist.Andar(d, 17, 1);
+            mDist.Andar(d, abrindo ? 17 : 25, 1);
             mRapido.Andar(d, rapido_ != null ? 14 : 30, 1);
         }
         if (mLarg.Parou(0.3) && mAlt.Parou(0.3) && mCanto.Parou(0.2) && mCheio.Parou(0.01) && mMini.Parou(0.01) && mAviso.Parou(0.01) && mDist.Parou(0.2) && mRapido.Parou(0.01))
@@ -226,7 +226,7 @@ public partial class Notch : Window
     void Esperar(int ms) { espera.Stop(); espera.Interval = TimeSpan.FromMilliseconds(ms); espera.Start(); }
     void Entrou(object s, MouseEventArgs e) => Esperar(fino ? 300 : 120);
     void Entrou(object s, DragEventArgs e) => Abrir(3);
-    void Saiu(object s, MouseEventArgs e) => Esperar(450);
+    void Saiu(object s, MouseEventArgs e) => Esperar(100);
 
     void Aba(object s, RoutedEventArgs e)
     {

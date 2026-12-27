@@ -84,7 +84,7 @@ public partial class App : Application
             if (d.Fixados == null) { d.Fixados = Fixar(); d.AutoOcultar = Barra.OcultarAuto; }
             if (!vigia) { System.Diagnostics.Process.Start(Environment.ProcessPath, $"--guarda {Environment.ProcessId}"); vigia = true; }
             Barra.Substituir(true);
-            if (dock == null) { dock = new Dock(Cfg, Barra); dock.Show(); } else dock.Montar();
+            if (dock == null) { dock = new Dock(Cfg, Barra) { Musica = Notch.Musica_ }; dock.Show(); } else dock.Montar();
         }
         else
         {
@@ -156,7 +156,7 @@ public partial class App : Application
         await Task.Delay(500);
         Foto(d, Path.Combine(pasta, "dock-baixo.png"));
         c.Dock.Borda = "esquerda"; c.Dock.CantosSeparados = true; c.Dock.Cantos = new[] { 0, 100, 40, 0 }; c.Dock.IconeCanto = 100; c.Dock.Marca = "linha";
-        c.Dock.ContornoPx = 3; c.Dock.ContornoCor = "#EAB308"; c.ModoCor = "degrade"; c.Dock.Fundo = 100; b.Aplicar2();
+        c.Dock.ContornoPx = 3; c.Dock.ContornoCor = "#EAB308"; c.ModoCor = "degrade"; c.Dock.Fundo = 100; c.Dock.Aura = "neon"; c.Dock.AuraForca = 80; c.Dock.BotaoTarefas = c.Dock.BotaoMusica = c.Dock.BotaoMesa = c.Dock.BotaoLixeira = true; b.Aplicar2();
         d.Montar();
         await Task.Delay(500);
         Foto(d, Path.Combine(pasta, "dock-esquerda.png"));

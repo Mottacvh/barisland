@@ -255,6 +255,12 @@ public partial class Notch : Window
         if (sessao == null) return;
         try { await f(sessao); } catch (Exception) { }
     }
+    /// <summary>Botões de música da barra: -1 volta, 0 toca ou pausa, 1 pula.</summary>
+    public async void Musica_(int n)
+    {
+        if (sessao == null) await LerMusica();
+        if (n < 0) Anterior(null, null); else if (n > 0) Proxima(null, null); else TocarPausar(null, null);
+    }
     void Anterior(object s, RoutedEventArgs e) => Comando(x => x.TrySkipPreviousAsync());
     void Proxima(object s, RoutedEventArgs e) => Comando(x => x.TrySkipNextAsync());
     void TocarPausar(object s, RoutedEventArgs e) => Comando(x => x.TryTogglePlayPauseAsync());

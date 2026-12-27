@@ -13,7 +13,18 @@ Uma barra de tarefas personalizável para o Windows 11, com um notch no topo da 
 - Tamanho, arredondamento (até canto por canto), espaço, contorno e transparência
 - Cor fixa, degradê, arco-íris, por horário ou pela capa da música
 - Estilos prontos, e você pode salvar os seus
-- Fixar programas, ocultar sozinha e ícones que crescem com o mouse
+- Exportar um estilo para um arquivo e importar o de outra pessoa
+- Fixar programas (dá para arrastar para cima da barra) e ocultar sozinha
+- Miniaturas das janelas abertas
+- Botões extras: visão de tarefas, lixeira, música e mostrar a área de trabalho
+
+**Efeitos**
+- Ícones que crescem sozinhos ou em onda
+- Ao clicar: pular, pulsar, girar ou confete
+- Sombra ou neon em volta da barra, reflexo de luz e contorno arco-íris
+- Três jeitos de aparecer e sumir, com a velocidade que você quiser
+
+![Efeitos](imagens/efeitos.png)
 
 **Notch**
 - Música, com capa, controles e volume
@@ -48,7 +59,7 @@ Para remover, use **Geral > Restaurar a barra original**, desligue **Iniciar jun
 
 - Aparece só no monitor principal.
 - Os ícones perto do relógio não ficam na barra. A setinha `^` abre a janelinha deles.
-- Não mostra miniaturas das janelas nem o número de mensagens nos ícones.
+- Não mostra o número de mensagens nos ícones.
 - Testado só no Windows 11 26H2.
 
 ## Privacidade

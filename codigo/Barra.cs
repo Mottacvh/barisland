@@ -243,6 +243,12 @@ public class Barra
         return sb.ToString();
     }
 
+    // Ao mudar uma opção, o Explorer costuma mostrar a barra dele de novo: esconde sem esperar o relógio
+    async void Reesconder()
+    {
+        for (int i = 0; i < 12 && substituida; i++) { ManterEscondida(); await System.Threading.Tasks.Task.Delay(50); }
+    }
+
     void ManterEscondida()
     {
         if (OcultosAbertos) return;
@@ -308,6 +314,7 @@ public class Barra
         }
         k.SetValue(nome, valor, RegistryValueKind.DWord);
         Avisar();
+        Reesconder();
     }
 
     public static bool OcultarAuto

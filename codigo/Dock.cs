@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
@@ -19,13 +20,17 @@ namespace MinhaBarra;
 /// <summary>A barra nova. A janela ocupa a borda inteira da tela, mas as partes transparentes deixam o clique passar.</summary>
 public class Dock : Window
 {
-    class Item
+    internal class Item
     {
         public string Nome, Alvo;
         public Atalho Fixado;
         public List<Janela> Abertas = new();
         public Button Botao;
         public Border Marca;
+        public ScaleTransform Escala;
+        public RotateTransform Giro;
+        public TranslateTransform Pulo;
+        public double Zoom = 1;
         public (bool, double) Estado = (false, -1); // último desenho da marca
     }
 
@@ -36,7 +41,24 @@ public class Dock : Window
     readonly DispatcherTimer reserva = new() { Interval = TimeSpan.FromMilliseconds(400) };
     readonly Border caixa = new() { SnapsToDevicePixels = true };
     readonly TranslateTransform desliza = new();
-    List<Item> itens = new();
+    readonly ScaleTransform encolhe = new();
+    internal readonly Canvas grupo = new(), festa = new() { IsHitTestVisible = false };
+    internal readonly Border aura = new() { IsHitTestVisible = false, CacheMode = new BitmapCache() };
+    readonly Border luz = new() { IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+    readonly RotateTransform giro = new() { CenterX = .5, CenterY = .5 };
+    readonly DispatcherTimer brilho = new() { Interval = TimeSpan.FromSeconds(6) };
+    internal readonly Previa previa = new();
+    /// <summary>Botões de música: -1 volta, 0 toca ou pausa, 1 pula.</summary>
+    public Action<int> Musica = _ => { };
+    // A janela tem sempre a mesma grossura; só muda quando a barra troca de lado
+    const double Faixa = 330;
+    (string borda, double w, double h) janela;
+    Size medida;
+    double px, py; // canto da barra dentro da janela
+    Item sobre, clicado; DateTime sobreDesde, foraDesde;
+    bool girando;
+    internal bool Coberta { get; private set; }
+    internal List<Item> itens = new();
     TextBlock hora, data, som, bateria;
     IntPtr hwnd;
     bool pedido, fechada;
@@ -63,15 +85,22 @@ public class Dock : Window
         WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = null;
         ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; ShowActivated = false; Topmost = true;
         Foreground = Brushes.White; FontFamily = new FontFamily("Segoe UI"); FontSize = 12;
-        caixa.RenderTransform = desliza;
-        Content = new Grid { Children = { caixa } };
-        caixa.SizeChanged += (_, _) => Posicionar();
+        grupo.RenderTransform = new TransformGroup { Children = { encolhe, desliza } };
+        grupo.Children.Add(aura); grupo.Children.Add(caixa); grupo.Children.Add(luz);
+        // Canvas não espreme nem corta a barra enquanto ela muda de tamanho
+        Content = new Canvas { Children = { grupo, festa } };
+        caixa.AllowDrop = true;
+        caixa.Drop += (_, e) => Soltou(e);
+        caixa.MouseLeave += (_, _) => Ampliar(null);
+        brilho.Tick += (_, _) => PassarLuz();
+        // Compara com a última medida, porque o tamanho pode voltar ao de antes sem avisar
+        caixa.LayoutUpdated += (_, _) => { if (Math.Abs(caixa.ActualWidth - medida.Width) > 0.5 || Math.Abs(caixa.ActualHeight - medida.Height) > 0.5) Posicionar(); };
         caixa.MouseLeftButtonDown += (_, _) => { 
             inicio = Mouse();
-            pega = Vertical ? inicio.Y - caixa.Margin.Top - caixa.ActualHeight / 2 : inicio.X - caixa.Margin.Left - caixa.ActualWidth / 2;
+            pega = Vertical ? inicio.Y - py - caixa.ActualHeight / 2 : inicio.X - px - caixa.ActualWidth / 2;
             arrastando = true; mudou = false; caixa.CaptureMouse(); caixa.Cursor = Cursors.SizeAll;
         };
-        caixa.MouseMove += (_, _) => { if (arrastando) Arrastar(); };
+        caixa.MouseMove += (_, e) => { if (arrastando) Arrastar(); else Ampliar(e.GetPosition(caixa)); };
         caixa.MouseLeftButtonUp += (_, _) => caixa.ReleaseMouseCapture();
         caixa.LostMouseCapture += (_, _) =>
         {
@@ -104,7 +133,8 @@ public class Dock : Window
         Closed += (_, _) =>
         {
             fechada = true;
-            lento.Stop(); rapido.Stop(); reserva.Stop();
+            lento.Stop(); rapido.Stop(); reserva.Stop(); brilho.Stop();
+            previa.Close();
             barra.Mudou -= Pintar;
             Barra.Reservar(hwnd, 3, 0);
         };
@@ -131,7 +161,7 @@ public class Dock : Window
     {
         bool some = !Teste && (pedidoEsconder || barra.Espiando || Barra.JanelaDaFrente() == Barra.Frente.TelaCheia);
         var vis = some ? Visibility.Collapsed : Visibility.Visible;
-        if (caixa.Visibility != vis) caixa.Visibility = vis;
+        if (grupo.Visibility != vis) { grupo.Visibility = vis; previa.Esconder(); Animados(); }
         // Fora da vista não há o que atualizar; ao aparecer, atualiza na hora
         if (desenho != null && (some || (recolhida && D.AutoOcultar))) return;
 
@@ -148,14 +178,15 @@ public class Dock : Window
         novos = novos.OrderBy(i => i.Fixado != null ? -1 : ordem.IndexOf(i.Alvo) is >= 0 and var n ? n : int.MaxValue).ToList();
 
         string d = string.Join("|", novos.Select(i => i.Alvo + (i.Fixado != null)));
-        if (d == desenho)
+        bool desenhou = d != desenho;
+        if (!desenhou)
             for (int i = 0; i < novos.Count; i++) { itens[i].Abertas = novos[i].Abertas; itens[i].Nome = novos[i].Nome; }
         else { itens = novos; desenho = d; Desenhar(); }
 
         var frente = Barra.GetForegroundWindow();
         foreach (var i in itens)
         {
-            i.Botao.ToolTip = i.Abertas.Count == 1 ? i.Abertas[0].Titulo : i.Nome;
+            i.Botao.ToolTip = D.Previa && i.Abertas.Count > 0 ? null : i.Abertas.Count == 1 ? i.Abertas[0].Titulo : i.Nome;
             bool ativa = i.Abertas.Any(j => j.H == frente);
             i.Marca.Visibility = i.Abertas.Count > 0 && D.Marca != "nenhuma" ? Visibility.Visible : Visibility.Hidden;
             double t = D.Marca == "linha" ? cel * (ativa ? 0.8 : 0.45) : ativa ? 16 : i.Abertas.Count > 1 ? 10 : 5;
@@ -165,7 +196,13 @@ public class Dock : Window
             if (ativa) i.Marca.SetResourceReference(Border.BackgroundProperty, "Destaque"); else i.Marca.Background = Brushes.Silver;
         }
 
-        if (hora != null) { hora.Text = DateTime.Now.ToString(D.Segundos ? "HH:mm:ss" : "HH:mm"); data.Text = DateTime.Now.ToString("dd/MM"); }
+        if (!desenhou) Textos();
+        if (!some && !Teste && menu == null) Barra.SetWindowPos(hwnd, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
+    }
+
+    void Textos()
+    {
+        if (hora != null) { hora.Text = DateTime.Now.ToString((D.Hora12 ? "h" : "HH") + ":mm" + (D.Segundos ? ":ss" : "") + (D.Hora12 ? " tt" : ""), System.Globalization.CultureInfo.InvariantCulture); data.Text = DateTime.Now.ToString("dd/MM"); }
         if (som != null && (som.Text == "" || volta++ % 3 == 0))
         {
             var v = Volume.Ler();
@@ -173,7 +210,6 @@ public class Dock : Window
             var p = System.Windows.Forms.SystemInformation.PowerStatus;
             bateria.Text = p.BatteryLifePercent <= 1 ? $"{p.BatteryLifePercent * 100:0}%" : "";
         }
-        if (!some && !Teste && menu == null) Barra.SetWindowPos(hwnd, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
     }
 
     void Desenhar()
@@ -181,37 +217,71 @@ public class Dock : Window
         double tw = SystemParameters.PrimaryScreenWidth, th = SystemParameters.PrimaryScreenHeight;
         double comprimento = (Vertical ? th : tw) - 2 * D.Margem;
         // Se não couber tudo, diminui os ícones em vez de cortar
-        int qtd = itens.Count + (D.Iniciar ? 1 : 0) + (D.Pesquisa ? 1 : 0);
+        int qtd = itens.Count + new[] { D.Iniciar, D.Pesquisa, D.BotaoTarefas, D.BotaoMesa, D.BotaoLixeira }.Count(x => x) + (D.BotaoMusica ? 2 : 0);
         double extra = Vertical ? 150 : 210;
         cel = Math.Clamp((comprimento - extra) / Math.Max(1, qtd) - D.Espaco, 20, D.Tamanho);
 
-        double faixa = D.Margem + Grossura + (D.Zoom ? cel * D.ZoomForca / 100 : 0) + 4;
-        Width = Vertical ? faixa : tw; Height = Vertical ? th : faixa;
-        Left = D.Borda == "direita" ? tw - faixa : 0;
-        Top = D.Borda == "baixo" ? th - faixa : 0;
+        Foreground = D.TextoEscuro ? new SolidColorBrush(Color.FromRgb(20, 20, 24)) : Brushes.White;
+        var lugar = (D.Borda, tw, th);
+        if (janela != lugar)
+        {
+            // Troca de lado: esconde na hora, muda tudo e só mostra depois de redesenhar
+            janela = lugar;
+            Cobrir(true);
+            Width = Vertical ? Faixa : tw; Height = Vertical ? th : Faixa;
+            Left = D.Borda == "direita" ? tw - Faixa : 0;
+            Top = D.Borda == "baixo" ? th - Faixa : 0;
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (fechada) return;
+                bool fica = recolhida && D.AutoOcultar;
+                Deslizar(true, true);
+                Cobrir(false);
+                if (!fica) Deslizar(false);
+            }, DispatcherPriority.ContextIdle);
+        }
 
         var dir = Vertical ? Orientation.Vertical : Orientation.Horizontal;
         var meio = new StackPanel { Orientation = dir };
         if (D.Iniciar)
         {
-            var g = new UniformGrid { Rows = 2, Columns = 2, Width = cel * 0.5, Height = cel * 0.5 };
-            for (int i = 0; i < 4; i++)
+            FrameworkElement g;
+            if (D.IniciarEstilo is "quadrados" or "bolinhas")
             {
-                var q = new Border { CornerRadius = new CornerRadius(cel * 0.05), Margin = new Thickness(cel * 0.02) };
-                q.SetResourceReference(Border.BackgroundProperty, "Destaque");
-                g.Children.Add(q);
+                var u = new UniformGrid { Rows = 2, Columns = 2, Width = cel * 0.5, Height = cel * 0.5 };
+                for (int i = 0; i < 4; i++)
+                {
+                    var q = new Border { CornerRadius = new CornerRadius(cel * (D.IniciarEstilo == "bolinhas" ? 0.15 : 0.05)), Margin = new Thickness(cel * 0.02) };
+                    q.SetResourceReference(Border.BackgroundProperty, "Destaque");
+                    u.Children.Add(q);
+                }
+                g = u;
+            }
+            else
+            {
+                g = Glifo(D.IniciarEstilo switch { "casa" => "\uE80F", "estrela" => "\uE735", "coracao" => "\uEB52", "raio" => "\uE945", _ => "\uE7FC" }, cel * 0.5);
+                g.SetResourceReference(TextBlock.ForegroundProperty, "Destaque");
             }
             meio.Children.Add(Botao(g, "Iniciar", () => Janelas.Win(0)));
         }
         if (D.Pesquisa) meio.Children.Add(Botao(Glifo("\uE721", cel * 0.42), "Pesquisar", () => Janelas.Win(0x53)));
-        bool separou = !D.Iniciar && !D.Pesquisa;
+        if (D.BotaoTarefas) meio.Children.Add(Botao(Glifo("\uE7C4", cel * 0.42), "Visão de tarefas", () => Janelas.Win(0x09)));
+        bool separou = meio.Children.Count == 0;
         foreach (var i in itens)
         {
             if (!separou) { meio.Children.Add(Divisor()); separou = true; }
             meio.Children.Add(Programa(i));
         }
 
+        if (D.BotaoLixeira) meio.Children.Add(Botao(Glifo("\uE74D", cel * 0.42), "Lixeira", () => Abrir("shell:RecycleBinFolder")));
+
         var fim = new StackPanel { Orientation = dir };
+        if (D.BotaoMusica)
+        {
+            fim.Children.Add(Botao(Glifo("\uE892", 13), "Música anterior", () => Musica(-1), cel * 0.65));
+            fim.Children.Add(Botao(Glifo("\uE768", 15), "Tocar ou pausar", () => Musica(0), cel * 0.65));
+            fim.Children.Add(Botao(Glifo("\uE893", 13), "Próxima música", () => Musica(1), cel * 0.65));
+        }
         hora = data = som = bateria = null;
         if (D.Sistema)
         {
@@ -232,6 +302,8 @@ public class Dock : Window
             fim.Children.Add(Botao(s, "Notificações e calendário", () => Janelas.Win(0x4E), double.NaN));
         }
 
+        if (D.BotaoMesa) fim.Children.Add(Botao(Glifo("\uE7F4", cel * 0.36), "Mostrar a área de trabalho", () => Janelas.Win(0x44), cel * 0.8));
+
         var tudo = new DockPanel { LastChildFill = true };
         DockPanel.SetDock(fim, Vertical ? System.Windows.Controls.Dock.Bottom : System.Windows.Controls.Dock.Right);
         if (fim.Children.Count > 0) { fim.Children.Insert(0, Divisor()); tudo.Children.Add(fim); }
@@ -248,25 +320,231 @@ public class Dock : Window
         caixa.BorderThickness = new Thickness(D.ContornoPx);
         caixa.Width = Vertical ? Grossura : D.Inteira ? comprimento : double.NaN;
         caixa.Height = Vertical ? (D.Inteira ? comprimento : double.NaN) : Grossura;
-        caixa.HorizontalAlignment = D.Borda == "direita" ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-        caixa.VerticalAlignment = D.Borda == "baixo" ? VerticalAlignment.Bottom : VerticalAlignment.Top;
+        Textos(); // antes de medir: o texto faz parte do tamanho
         Pintar();
         Posicionar();
-        Deslizar(recolhida && D.AutoOcultar, true);
+        if (!Coberta) Deslizar(recolhida && D.AutoOcultar, true);
+        Animados();
     }
+
+    // Esconde a janela inteira no mesmo instante, sem depender do próximo desenho
+    void Cobrir(bool sim)
+    {
+        Coberta = sim;
+        int v = sim ? 1 : 0;
+        DwmSetWindowAttribute(hwnd, 13, ref v, 4);
+    }
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int t);
 
     void Posicionar()
     {
         if (desenho == null) return; // ainda não foi desenhada
-        double sobra = Vertical ? Height - caixa.ActualHeight : Width - caixa.ActualWidth;
+        caixa.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double w = caixa.DesiredSize.Width, h = caixa.DesiredSize.Height;
+        medida = new Size(w, h);
+        double sobra = Vertical ? Height - h : Width - w;
         double p = D.Margem + Math.Max(0, sobra - 2 * D.Margem) * (D.Inteira ? 0 : D.Lugar / 100);
-        caixa.Margin = D.Borda switch
+        px = D.Borda switch { "esquerda" => D.Margem, "direita" => Faixa - D.Margem - w, _ => p };
+        py = D.Borda switch { "cima" => D.Margem, "baixo" => Faixa - D.Margem - h, _ => p };
+        encolhe.CenterX = px + (D.Borda == "esquerda" ? 0 : D.Borda == "direita" ? w : w / 2);
+        encolhe.CenterY = py + (D.Borda == "cima" ? 0 : D.Borda == "baixo" ? h : h / 2);
+        foreach (var e in new[] { caixa, aura, luz }) { Canvas.SetLeft(e, px); Canvas.SetTop(e, py); }
+        aura.Width = luz.Width = w; aura.Height = luz.Height = h;
+        aura.CornerRadius = luz.CornerRadius = caixa.CornerRadius;
+        Aura(w, h);
+    }
+
+    // ---------- efeitos ----------
+    void Aura(double w, double h)
+    {
+        if (D.Aura == "nenhuma" || w <= 0 || h <= 0) { aura.Visibility = Visibility.Collapsed; aura.Effect = null; return; }
+        bool neon = D.Aura == "neon";
+        var cor = !neon ? Colors.Black : D.AuraCor.Length > 0 ? Barra.LerCor(D.AuraCor) : Barra.LerCor(cfg.Destaque);
+        aura.Visibility = Visibility.Visible;
+        aura.Background = new SolidColorBrush(cor);
+        aura.Effect = new DropShadowEffect { Color = cor, BlurRadius = 8 + D.AuraForca * 0.32, ShadowDepth = neon ? 0 : 3, Direction = 270, Opacity = neon ? 1 : 0.35 + D.AuraForca * 0.006 };
+        // Só o lado de fora aparece, para não manchar o fundo transparente
+        aura.Clip = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(-60, -60, w + 120, h + 120)), Contorno(w, h, caixa.CornerRadius));
+    }
+
+    static Geometry Contorno(double w, double h, CornerRadius c)
+    {
+        var g = new StreamGeometry();
+        using (var x = g.Open())
         {
-            "cima" => new Thickness(p, D.Margem, 0, 0),
-            "esquerda" => new Thickness(D.Margem, p, 0, 0),
-            "direita" => new Thickness(0, p, D.Margem, 0),
-            _ => new Thickness(p, 0, 0, D.Margem)
+            void Canto(double r, double ax, double ay) => x.ArcTo(new Point(ax, ay), new Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
+            x.BeginFigure(new Point(c.TopLeft, 0), true, true);
+            x.LineTo(new Point(w - c.TopRight, 0), true, false); Canto(c.TopRight, w, c.TopRight);
+            x.LineTo(new Point(w, h - c.BottomRight), true, false); Canto(c.BottomRight, w - c.BottomRight, h);
+            x.LineTo(new Point(c.BottomLeft, h), true, false); Canto(c.BottomLeft, 0, h - c.BottomLeft);
+            x.LineTo(new Point(0, c.TopLeft), true, false); Canto(c.TopLeft, c.TopLeft, 0);
+        }
+        g.Freeze();
+        return g;
+    }
+
+    /// <summary>Liga os efeitos contínuos só enquanto a barra está à vista, para não gastar à toa.</summary>
+    void Animados()
+    {
+        bool vista = !recolhida && grupo.Visibility == Visibility.Visible && !fechada;
+        if (brilho.IsEnabled != (D.Luz && vista)) { if (brilho.IsEnabled) brilho.Stop(); else { brilho.Start(); PassarLuz(); } }
+        bool gira = D.ContornoGira && D.ContornoPx > 0 && vista;
+        if (gira == girando) return;
+        girando = gira;
+        if (!gira) { giro.BeginAnimation(RotateTransform.AngleProperty, null); return; }
+        var a = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(5)) { RepeatBehavior = RepeatBehavior.Forever };
+        Timeline.SetDesiredFrameRate(a, 15);
+        giro.BeginAnimation(RotateTransform.AngleProperty, a);
+    }
+
+    void PassarLuz()
+    {
+        if (recolhida || !D.Luz) return;
+        var t = new TranslateTransform(-1, 0);
+        if (Vertical) t = new TranslateTransform(0, -1);
+        luz.Background = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0), EndPoint = Vertical ? new Point(0, 1) : new Point(1, 0), RelativeTransform = t,
+            GradientStops = { new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.35), new GradientStop(Color.FromArgb(85, 255, 255, 255), 0.5), new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.65) }
         };
+        luz.Visibility = Visibility.Visible;
+        var a = new DoubleAnimation(-1, 1, TimeSpan.FromMilliseconds(1200)) { EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
+        Timeline.SetDesiredFrameRate(a, 30);
+        a.Completed += (_, _) => luz.Visibility = Visibility.Collapsed;
+        t.BeginAnimation(Vertical ? TranslateTransform.YProperty : TranslateTransform.XProperty, a);
+    }
+
+    static void Animar(IAnimatable o, DependencyProperty p, double ate, int ms, IEasingFunction e = null) =>
+        o.BeginAnimation(p, new DoubleAnimation(ate, TimeSpan.FromMilliseconds(Math.Max(1, ms))) { EasingFunction = e ?? new CubicEase { EasingMode = EasingMode.EaseOut } });
+
+    /// <summary>Aumenta os ícones conforme o mouse (null = mouse saiu).</summary>
+    internal void Ampliar(Point? m)
+    {
+        if (!D.Zoom && m != null) return;
+        double passo = cel + D.Espaco;
+        foreach (var i in itens)
+        {
+            double z = 1;
+            if (m is Point p && i.Botao.IsLoaded)
+            {
+                var c = i.Botao.TranslatePoint(new Point(i.Botao.ActualWidth / 2, i.Botao.ActualHeight / 2), caixa);
+                double d = Math.Abs(Vertical ? p.Y - c.Y : p.X - c.X) / passo;
+                double f = D.Onda ? (d < 2.5 ? (Math.Cos(d / 2.5 * Math.PI) + 1) / 2 : 0) : i.Botao.IsMouseOver ? 1 : 0;
+                z = 1 + f * D.ZoomForca / 100;
+            }
+            if (Math.Abs(z - i.Zoom) < 0.015 && (z != 1 || i.Zoom == 1)) continue;
+            i.Zoom = z;
+            Animar(i.Escala, ScaleTransform.ScaleXProperty, z, 110); Animar(i.Escala, ScaleTransform.ScaleYProperty, z, 110);
+        }
+    }
+
+    internal void EfeitoDoClique(Item i)
+    {
+        DoubleAnimationUsingKeyFrames Quadros(params (int ms, double v)[] q)
+        {
+            var a = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+            foreach (var (ms, v) in q) a.KeyFrames.Add(new EasingDoubleKeyFrame(v, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+            return a;
+        }
+        switch (D.Clique)
+        {
+            case "pular":
+                double s = (D.Borda is "baixo" or "direita" ? -1 : 1) * cel * 0.45;
+                i.Pulo.BeginAnimation(Vertical ? TranslateTransform.XProperty : TranslateTransform.YProperty, Quadros((0, 0), (150, s), (300, 0), (400, s * 0.4), (500, 0)));
+                break;
+            case "pulsar":
+                var p = Quadros((0, 1), (110, 0.75), (260, 1.25), (380, 1));
+                p.Completed += (_, _) => { i.Zoom = -1; if (!caixa.IsMouseOver) Ampliar(null); };
+                i.Escala.BeginAnimation(ScaleTransform.ScaleXProperty, p); i.Escala.BeginAnimation(ScaleTransform.ScaleYProperty, p);
+                break;
+            case "girar":
+                i.Giro.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(500)) { FillBehavior = FillBehavior.Stop, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } });
+                break;
+            case "confete": Confete(i); break;
+        }
+    }
+
+    void Confete(Item i)
+    {
+        var c = i.Botao.TranslatePoint(new Point(i.Botao.ActualWidth / 2, i.Botao.ActualHeight / 2), this);
+        double frente = D.Borda switch { "baixo" => -90, "cima" => 90, "esquerda" => 0, _ => 180 };
+        var r = Random.Shared;
+        for (int n = 0; n < 18; n++)
+        {
+            double ang = (frente + r.Next(-65, 66)) * Math.PI / 180, d = r.Next(50, 150);
+            var mover = new TranslateTransform(c.X, c.Y);
+            var e = new Rectangle { Width = 7, Height = 7, RadiusX = n % 2 * 4, RadiusY = n % 2 * 4, RenderTransform = mover, Fill = new SolidColorBrush(Barra.LerCor(new[] { "#F43F5E", "#FACC15", "#22C55E", "#38BDF8", "#A855F7", "#FB923C" }[n % 6])) };
+            festa.Children.Add(e);
+            Animar(mover, TranslateTransform.XProperty, c.X + Math.Cos(ang) * d, 750); Animar(mover, TranslateTransform.YProperty, c.Y + Math.Sin(ang) * d, 750);
+            var some = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(800)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
+            some.Completed += (_, _) => festa.Children.Remove(e);
+            e.BeginAnimation(OpacityProperty, some);
+        }
+    }
+
+    /// <summary>Arrastar um programa ou arquivo para a barra fixa ele.</summary>
+    void Soltou(DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] l) FixarArquivos(l);
+    }
+
+    internal void FixarArquivos(string[] l)
+    {
+        foreach (var arq in l)
+        {
+            string alvo = arq;
+            if (arq.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
+                try
+                {
+                    // Usa o programa de verdade, para a marca de "aberto" funcionar; com argumentos, mantém o atalho
+                    dynamic a = ((dynamic)Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"))).CreateShortcut(arq);
+                    string t = a.TargetPath, args = a.Arguments;
+                    if (File.Exists(t) && string.IsNullOrEmpty(args)) alvo = t;
+                }
+                catch (Exception) { }
+            if (D.Fixados.All(f => !f.Alvo.Equals(alvo, StringComparison.OrdinalIgnoreCase)))
+                D.Fixados.Add(new Atalho { Nome = System.IO.Path.GetFileNameWithoutExtension(arq), Alvo = alvo });
+        }
+        Salvou();
+    }
+
+    // Miniaturas: aparecem depois de um instante com o mouse parado no ícone
+    void VerPrevia()
+    {
+        if (!D.Previa || menu != null || arrastando || recolhida || Coberta) { sobre = clicado = null; previa.Esconder(); return; }
+        var i = caixa.IsMouseOver ? itens.FirstOrDefault(x => x.Botao.IsMouseOver) : null;
+        if (i != clicado) clicado = null; // depois do clique, só volta a mostrar quando o mouse sair do ícone
+        Previas(i, previa.IsMouseOver, DateTime.Now);
+    }
+
+    internal void Previas(Item i, bool naMiniatura, DateTime agora)
+    {
+        if (i == null)
+        {
+            if (!previa.Aberta) { sobre = null; return; }
+            // Dá tempo de levar o mouse do ícone até a miniatura
+            if (naMiniatura) foraDesde = agora;
+            else if ((agora - foraDesde).TotalMilliseconds > 400) { sobre = null; previa.Esconder(); }
+            return;
+        }
+        foraDesde = agora;
+        if (i == clicado) return;
+        if (i != sobre)
+        {
+            sobre = i; sobreDesde = agora;
+            if (!previa.Aberta) return;
+            if (i.Abertas.Count > 0) MostrarPrevia(i); else previa.Esconder();
+        }
+        else if (!previa.Aberta && i.Abertas.Count > 0 && (agora - sobreDesde).TotalMilliseconds > 450) MostrarPrevia(i);
+    }
+
+    internal void MostrarPrevia(Item i)
+    {
+        var c = i.Botao.TranslatePoint(new Point(i.Botao.ActualWidth / 2, i.Botao.ActualHeight / 2), this);
+        double vao = 10 + (D.Zoom ? cel * D.ZoomForca / 250 : 0);
+        double x = Left + (D.Borda switch { "esquerda" => px + caixa.ActualWidth + vao, "direita" => px - vao, _ => c.X });
+        double y = Top + (D.Borda switch { "cima" => py + caixa.ActualHeight + vao, "baixo" => py - vao, _ => c.Y });
+        previa.Mostrar(i.Abertas, x, y, D.Borda);
     }
 
     void Pintar()
@@ -274,11 +552,19 @@ public class Dock : Window
         // Com 0% ainda sobra um fundo invisível, para dar para arrastar
         byte a = (byte)Math.Max(2, (barra.Normal ? 100 : D.Fundo) * 255 / 100);
         // Escurece a cor para o texto branco aparecer
-        Color Fundo(Color c) => Color.FromArgb(a, (byte)(c.R * 0.6), (byte)(c.G * 0.6), (byte)(c.B * 0.6));
-        caixa.Background = barra.CorAtual is not Color cor ? new SolidColorBrush(Color.FromArgb(a, 24, 24, 30))
+        double f = D.CorViva ? 1 : 0.6;
+        Color Fundo(Color c) => Color.FromArgb(a, (byte)(c.R * f), (byte)(c.G * f), (byte)(c.B * f));
+        caixa.Background = barra.CorAtual is not Color cor ? new SolidColorBrush(D.TextoEscuro ? Color.FromArgb(a, 240, 240, 245) : Color.FromArgb(a, 24, 24, 30))
             : cfg.ModoCor == "degrade" ? new LinearGradientBrush(Fundo(cor), Fundo(Barra.LerCor(cfg.Cor2)), Vertical ? 90 : 0)
             : new SolidColorBrush(Fundo(cor));
-        caixa.BorderBrush = new SolidColorBrush(string.IsNullOrEmpty(D.ContornoCor) ? Color.FromArgb(45, 255, 255, 255) : Barra.LerCor(D.ContornoCor));
+        if (D.ContornoGira)
+        {
+            var arco = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1), RelativeTransform = giro };
+            string[] cs = { "#F43F5E", "#FACC15", "#22C55E", "#38BDF8", "#A855F7", "#F43F5E" };
+            for (int n = 0; n < cs.Length; n++) arco.GradientStops.Add(new GradientStop(Barra.LerCor(cs[n]), n / 5.0));
+            caixa.BorderBrush = arco;
+        }
+        else caixa.BorderBrush = new SolidColorBrush(string.IsNullOrEmpty(D.ContornoCor) ? (D.TextoEscuro ? Color.FromArgb(45, 0, 0, 0) : Color.FromArgb(45, 255, 255, 255)) : Barra.LerCor(D.ContornoCor));
     }
 
     static TextBlock Glifo(string g, double t) => new()
@@ -289,7 +575,7 @@ public class Dock : Window
 
     FrameworkElement Divisor() => new Rectangle
     {
-        Fill = new SolidColorBrush(Color.FromArgb(50, 255, 255, 255)),
+        Fill = Foreground, Opacity = 0.2,
         Width = Vertical ? cel * 0.6 : 1, Height = Vertical ? 1 : cel * 0.6,
         Margin = Vertical ? new Thickness(0, 6, 0, 6) : new Thickness(6, 0, 6, 0)
     };
@@ -300,7 +586,7 @@ public class Dock : Window
         double e = D.Espaco / 2.0;
         var b = new Button
         {
-            Style = (Style)FindResource("NaBarra"), Content = conteudo, ToolTip = nome,
+            Style = (Style)FindResource("NaBarra"), Foreground = Foreground, Content = conteudo, ToolTip = nome,
             Width = Vertical ? cel : largura, Height = Vertical ? largura : cel,
             Padding = double.IsNaN(largura) ? (Vertical ? new Thickness(0, 6, 0, 6) : new Thickness(8, 0, 8, 0)) : new Thickness(0),
             Margin = Vertical ? new Thickness(0, e, 0, e) : new Thickness(e, 0, e, 0)
@@ -318,8 +604,11 @@ public class Dock : Window
         RenderOptions.SetBitmapScalingMode(ic, BitmapScalingMode.HighQuality);
         ic.VerticalAlignment = VerticalAlignment.Center;
         if (img != null && D.IconeCanto > 0) ic.Clip = new RectangleGeometry(new Rect(0, 0, t, t), t / 2 * D.IconeCanto / 100, t / 2 * D.IconeCanto / 100);
-        var escala = new ScaleTransform(1, 1);
-        ic.RenderTransform = escala;
+        i.Escala = new ScaleTransform(1, 1); i.Giro = new RotateTransform(); i.Pulo = new TranslateTransform();
+        // O giro é em volta do meio; o crescimento sai da beirada da barra
+        var dentro = new Grid { Width = t, Height = t, RenderTransform = i.Giro, RenderTransformOrigin = new Point(.5, .5), Children = { ic } };
+        ic = new Grid { Width = t, Height = t, VerticalAlignment = VerticalAlignment.Center, Children = { dentro } };
+        ic.RenderTransform = new TransformGroup { Children = { i.Escala, i.Pulo } };
         ic.RenderTransformOrigin = D.Borda switch { "cima" => new Point(.5, 0), "esquerda" => new Point(0, .5), "direita" => new Point(1, .5), _ => new Point(.5, 1) };
         i.Marca = new Border
         {
@@ -330,13 +619,6 @@ public class Dock : Window
         var g = new Grid { Width = cel, Height = cel };
         g.Children.Add(ic); g.Children.Add(i.Marca);
         var b = i.Botao = Botao(g, i.Nome, () => Clicou(i));
-        b.MouseEnter += (_, _) => { if (D.Zoom) Zoom(1 + D.ZoomForca / 100.0); };
-        b.MouseLeave += (_, _) => Zoom(1);
-        void Zoom(double z)
-        {
-            var a = new DoubleAnimation(z, TimeSpan.FromMilliseconds(130)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-            escala.BeginAnimation(ScaleTransform.ScaleXProperty, a); escala.BeginAnimation(ScaleTransform.ScaleYProperty, a);
-        }
         b.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) Abrir(i.Alvo); };
         b.MouseRightButtonUp += (_, e) => { e.Handled = true; MenuDoItem(i); };
         return b;
@@ -345,6 +627,8 @@ public class Dock : Window
     // ---------- cliques ----------
     void Clicou(Item i)
     {
+        previa.Esconder(); sobre = null; clicado = i;
+        EfeitoDoClique(i);
         if (i.Abertas.Count == 0) Abrir(i.Alvo);
         else if (i.Abertas.Count == 1)
         {
@@ -422,6 +706,7 @@ public class Dock : Window
         m.PlacementTarget = perto;
         m.Placement = D.Borda switch { "cima" => PlacementMode.Bottom, "esquerda" => PlacementMode.Right, "direita" => PlacementMode.Left, _ => PlacementMode.Top };
         m.Closed += (_, _) => { if (menu == m) menu = null; };
+        previa.Esconder();
         menu = m;
         rapido.Interval = TimeSpan.FromMilliseconds(80);
         m.IsOpen = true;
@@ -436,13 +721,15 @@ public class Dock : Window
         if (menu != null && Janelas.Clicando && !menu.IsMouseOver) menu.IsOpen = false;
         if (Teste) return;
         // Só olha o mouse bem de perto quando precisa
-        var ritmo = TimeSpan.FromMilliseconds(D.AutoOcultar || menu != null ? 80 : 250);
+        var ritmo = TimeSpan.FromMilliseconds(D.AutoOcultar || menu != null || previa.Aberta || caixa.IsMouseOver ? 80 : 250);
         if (rapido.Interval != ritmo) rapido.Interval = ritmo;
+        VerPrevia();
+        if (Coberta) return;
         if (!D.AutoOcultar) { if (recolhida) Deslizar(false); return; }
-        if (arrastando || menu != null || caixa.Visibility != Visibility.Visible) return;
+        if (arrastando || menu != null || previa.Aberta || grupo.Visibility != Visibility.Visible) return;
         var m = Mouse();
         double naBorda = D.Borda switch { "cima" => m.Y, "esquerda" => m.X, "direita" => SystemParameters.PrimaryScreenWidth - 1 - m.X, _ => SystemParameters.PrimaryScreenHeight - 1 - m.Y };
-        double ao = Vertical ? m.Y : m.X, ini = Vertical ? caixa.Margin.Top : caixa.Margin.Left, tam = Vertical ? caixa.ActualHeight : caixa.ActualWidth;
+        double ao = Vertical ? m.Y : m.X, ini = Vertical ? py : px, tam = Vertical ? caixa.ActualHeight : caixa.ActualWidth;
         bool dentro = ao >= ini - 10 && ao <= ini + tam + 10 && naBorda >= -2 && naBorda <= (recolhida ? 2 : D.Margem + Grossura + 6);
         // Com o painel em uso a barra fica à mostra, para ver as mudanças na hora
         if (dentro || barra.OcultosAbertos || (Application.Current as App)?.PainelEmUso == true) { saiu = DateTime.MaxValue; if (recolhida) Deslizar(false); }
@@ -460,18 +747,20 @@ public class Dock : Window
         return new Point(p.X / d.DpiScaleX, p.Y / d.DpiScaleY);
     }
 
-    void Deslizar(bool esconder, bool jaFoi = false)
+    internal void Deslizar(bool esconder, bool jaFoi = false)
     {
         bool apareceu = recolhida && !esconder;
         recolhida = esconder;
         if (apareceu) Atualizar();
         saiu = DateTime.MaxValue;
-        double f = esconder ? D.Margem + Grossura + 4 : 0;
+        double f = esconder && D.Entrada == "deslizar" ? D.Margem + Grossura + 4 + (D.Aura == "nenhuma" ? 0 : 45) : 0;
         double x = D.Borda == "esquerda" ? -f : D.Borda == "direita" ? f : 0, y = D.Borda == "cima" ? -f : D.Borda == "baixo" ? f : 0;
-        var t = TimeSpan.FromMilliseconds(jaFoi ? 1 : 200);
-        var e = new CubicEase { EasingMode = EasingMode.EaseOut };
-        desliza.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(x, t) { EasingFunction = e });
-        desliza.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(y, t) { EasingFunction = e });
+        int ms = jaFoi ? 1 : D.Velocidade;
+        double tam = esconder && D.Entrada == "crescer" ? 0.05 : 1;
+        Animar(desliza, TranslateTransform.XProperty, x, ms); Animar(desliza, TranslateTransform.YProperty, y, ms);
+        Animar(encolhe, ScaleTransform.ScaleXProperty, tam, ms); Animar(encolhe, ScaleTransform.ScaleYProperty, tam, ms);
+        Animar(grupo, OpacityProperty, esconder && D.Entrada != "deslizar" ? 0 : 1, ms);
+        Animados();
     }
 
     void Arrastar()

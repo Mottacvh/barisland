@@ -46,6 +46,56 @@ public class DockCfg
     public string Marca { get; set; } = "ponto"; // ponto, linha, nenhuma
     public bool Segundos { get; set; }
     public bool Data { get; set; } = true;
+    public bool Hora12 { get; set; }
+    // Efeitos
+    public bool Onda { get; set; }                    // os vizinhos também crescem
+    public string Clique { get; set; } = "nenhum";    // nenhum, pular, pulsar, girar, confete
+    public string Entrada { get; set; } = "deslizar"; // deslizar, sumir, crescer
+    public int Velocidade { get; set; } = 200;
+    public string Aura { get; set; } = "nenhuma";     // nenhuma, sombra, neon
+    public int AuraForca { get; set; } = 50;
+    public string AuraCor { get; set; } = "";         // vazio = cor de destaque
+    public bool Luz { get; set; }                     // reflexo que passa pela barra
+    public bool ContornoGira { get; set; }            // contorno arco-íris em movimento
+    public bool CorViva { get; set; }                 // não escurece a cor escolhida
+    public bool TextoEscuro { get; set; }
+    // Itens extras
+    public bool Previa { get; set; } = true;
+    public bool BotaoTarefas { get; set; }
+    public bool BotaoMesa { get; set; }
+    public bool BotaoLixeira { get; set; }
+    public bool BotaoMusica { get; set; }
+    public string IniciarEstilo { get; set; } = "quadrados";
+
+    /// <summary>Volta forma e efeitos ao padrão, sem mexer nos itens nem em ocultar.</summary>
+    public void Limpar()
+    {
+        var n = new DockCfg();
+        Folga = n.Folga; Icone = n.Icone; IconeCanto = n.IconeCanto; ContornoPx = n.ContornoPx; ContornoCor = n.ContornoCor;
+        Zoom = n.Zoom; ZoomForca = n.ZoomForca; Onda = n.Onda; Clique = n.Clique; Entrada = n.Entrada; Velocidade = n.Velocidade;
+        Aura = n.Aura; AuraForca = n.AuraForca; AuraCor = n.AuraCor; Luz = n.Luz; ContornoGira = n.ContornoGira;
+        CorViva = n.CorViva; TextoEscuro = n.TextoEscuro; CantosSeparados = false; Fundo = n.Fundo; Marca = n.Marca;
+    }
+
+    /// <summary>Põe tudo dentro dos limites. Protege contra arquivo de estilo estragado ou feito à mão.</summary>
+    public void Ajustar()
+    {
+        static double N(double v, double a, double b) => double.IsFinite(v) ? Math.Clamp(v, a, b) : a;
+        static int I(int v, int a, int b) => Math.Clamp(v, a, b);
+        static string U(string v, params string[] ok) => ok.Contains(v) ? v : ok[0];
+        Borda = U(Borda, "baixo", "cima", "esquerda", "direita");
+        Lugar = N(Lugar, 0, 100); Tamanho = I(Tamanho, 24, 80); Margem = I(Margem, 0, 60); Espaco = I(Espaco, 0, 30); Fundo = I(Fundo, 0, 100);
+        if (Arredondar is int r) Arredondar = I(r, 0, 100);
+        Cantos = Cantos?.Length == 4 ? Cantos.Select(x => I(x, 0, 100)).ToArray() : new[] { 70, 70, 70, 70 };
+        Folga = I(Folga, 0, 30); Icone = I(Icone, 40, 100); IconeCanto = I(IconeCanto, 0, 100); ContornoPx = I(ContornoPx, 0, 6);
+        ZoomForca = I(ZoomForca, 5, 100); Demora = I(Demora, 100, 3000); Velocidade = I(Velocidade, 50, 1000); AuraForca = I(AuraForca, 5, 100);
+        ContornoCor ??= ""; AuraCor ??= "";
+        Marca = U(Marca, "ponto", "linha", "nenhuma");
+        Clique = U(Clique, "nenhum", "pular", "pulsar", "girar", "confete");
+        Entrada = U(Entrada, "deslizar", "sumir", "crescer");
+        Aura = U(Aura, "nenhuma", "sombra", "neon");
+        IniciarEstilo = U(IniciarEstilo, "quadrados", "bolinhas", "casa", "estrela", "coracao", "raio", "jogo");
+    }
     public bool Zoom { get; set; } = true;
     public bool AutoOcultar { get; set; }
     public bool Iniciar { get; set; } = true;
@@ -120,7 +170,9 @@ public class Config
             // Atalhos da primeira versão, que não tinham ícone
             foreach (var a in c.Atalhos.Where(a => a.Alvo is "ms-settings:" or "spotify:" or "whatsapp:" or @"C:\Windows\System32\calc.exe"))
                 a.Alvo = new Config().Atalhos.First(n => n.Nome == (a.Alvo switch { "ms-settings:" => "Ajustes", "spotify:" => "Spotify", "whatsapp:" => "WhatsApp", _ => "Calculadora" })).Alvo;
+            c.Dock ??= new();
             c.Dock.Arredondar ??= Math.Clamp(c.Dock.Canto * 200 / (c.Dock.Tamanho + 14), 0, 100);
+            c.Dock.Ajustar();
             return c;
         }
         catch
@@ -133,13 +185,37 @@ public class Config
 
     static DockCfg Copiar(DockCfg d) => JsonSerializer.Deserialize<DockCfg>(JsonSerializer.Serialize(d));
 
-    public void GuardarEstilo(string nome)
+    /// <summary>Copia a forma e as cores de agora.</summary>
+    public Estilo TirarEstilo(string nome)
     {
         var f = Copiar(Dock);
         f.Fixados = null; f.OcultarAntes = null;
-        Estilos.RemoveAll(e => e.Nome == nome);
-        Estilos.Add(new Estilo { Nome = nome, Forma = f, ModoCor = ModoCor, Cor = Cor, Cor2 = Cor2, Destaque = Destaque });
+        return new Estilo { Nome = nome, Forma = f, ModoCor = ModoCor, Cor = Cor, Cor2 = Cor2, Destaque = Destaque };
+    }
+
+    public void GuardarEstilo(Estilo e)
+    {
+        Estilos.RemoveAll(x => x.Nome == e.Nome);
+        Estilos.Add(e);
         Salvar();
+    }
+
+    public static void Exportar(Estilo e, string arq) => File.WriteAllText(arq, JsonSerializer.Serialize(e, new JsonSerializerOptions { WriteIndented = true }));
+
+    /// <summary>Lê um estilo de outra pessoa. Só forma e cores: programas fixados do arquivo são ignorados.</summary>
+    public static Estilo Importar(string arq)
+    {
+        string txt = File.ReadAllText(arq);
+        using (var j = JsonDocument.Parse(txt))
+            if (j.RootElement.ValueKind != JsonValueKind.Object || !j.RootElement.TryGetProperty("Forma", out _)) throw new JsonException();
+        var e = JsonSerializer.Deserialize<Estilo>(txt);
+        if (e?.Forma == null) throw new JsonException();
+        e.Forma.Fixados = null; e.Forma.OcultarAntes = null; e.Forma.Ativa = false;
+        e.Forma.Arredondar ??= 70;
+        e.Forma.Ajustar();
+        e.Nome = string.IsNullOrWhiteSpace(e.Nome) ? Path.GetFileNameWithoutExtension(arq) : e.Nome.Length > 24 ? e.Nome[..24] : e.Nome;
+        e.ModoCor ??= "padrao"; e.Cor ??= "#7C3AED"; e.Cor2 ??= "#DB2777"; e.Destaque ??= "#7C3AED";
+        return e;
     }
 
     /// <summary>Aplica a forma e as cores, sem mexer nos programas fixados.</summary>

@@ -52,6 +52,9 @@ def pagina(x):
     fq = ''.join(f'<details{" open" if i == 0 else ""}><summary>{a}</summary><p>{b}</p></details>\n' for i, (a, b) in enumerate(x['fq']))
     ld = json.dumps({"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "BarIsland", "operatingSystem": "Windows 11", "applicationCategory": "UtilitiesApplication", "description": x['d'], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}, "url": x['url'], "downloadUrl": Z, "image": B + "imagens/capa.png"}, ensure_ascii=False)
     a = x['av']
+    outra = f'<a href="{x["outra"]}" hreflang="{x["outraL"]}" lang="{x["outraL"]}" aria-label="{x["outraT"]}" title="{x["outraT"]}">{x["outraL"][:2].upper()}</a>'
+    esta = f'<span aria-current="true">{x["lang"][:2].upper()}</span>'
+    siglas = esta + outra if x['lang'] == 'pt-BR' else outra + esta # PT sempre primeiro
     return f'''<!DOCTYPE html>
 <html lang="{x['lang']}">
 <head>
@@ -80,7 +83,7 @@ def pagina(x):
 <div class="cheia"><i class="capa"></i><div><b>{x['nada']}</b><span>{x['art']}</span></div><div class="tempo"><button id="tocar" type="button" data-pausar="{x['pau']}" data-tocar="{x['toc']}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d=""/></svg></button><i class="trilho"><i style="width:38%"></i></i></div></div></div>
 <main>
 <header class="faixa topo" id="inicio">{morros()}
-<div class="meio"><a class="lingua" href="{x['outra']}" hreflang="{x['outraL']}" lang="{x['outraL']}">{x['outraT']}</a>
+<div class="meio"><div class="lingua">{siglas}</div>
 <div class="abre"><h1>{x['h1']}</h1><section><p>{x['lead']}</p><div><a class="bt" href="{Z}">{x['baixar']}</a><small>{x['req']}</small></div></section></div>
 <p class="dica">{x['dica']}</p>
 <div class="painel" id="painel" role="group" aria-label="{x['painelL']}"><nav class="menu" aria-label="{x['menuL']}"><b>BarIsland</b></nav><div class="pagina"><noscript><img src="{r}imagens/painel.png" width="1328" height="933" alt="{x['semjs']}"></noscript></div></div>

@@ -22,7 +22,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0}
 .morros{position:absolute;z-index:-1;inset:auto 0 -2px;width:100%;height:min(52%,560px)}
 .m1{fill:color-mix(in srgb,var(--cor) 34%,#0b0c17)}.m2{fill:color-mix(in srgb,var(--cor) 19%,#0a0b15)}.m3{fill:color-mix(in srgb,var(--cor) 8%,#090a12)}.m4{fill:var(--noite)}
 .morros path{stroke:color-mix(in srgb,var(--brilho) 40%,transparent);stroke-width:1.5;vector-effect:non-scaling-stroke}.morros .m3{stroke-opacity:.4}.morros .m4{stroke:none}
-.lingua{position:absolute;right:calc(max(5vw,18px) + var(--dir,0px));top:calc(14px + var(--cima,0px));padding:8px 0;font-weight:600}
+.lingua{position:absolute;right:calc(max(5vw,18px) + var(--dir,0px));top:calc(8px + var(--cima,0px));display:flex;font-weight:600}
+.lingua>*{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;text-decoration:none;color:var(--suave)}.lingua span{color:#fff;background:#ffffff1f}.lingua a:hover{color:#fff}
 .abre{display:grid;grid-template-columns:1.5fr 1fr;gap:20px 48px;align-items:end;margin-bottom:clamp(28px,3vw,40px)}
 .abre p{font-size:19px;max-width:40ch}.abre div{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:18px}
 .abre small{font-size:15px}

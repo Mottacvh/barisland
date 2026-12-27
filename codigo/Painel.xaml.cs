@@ -380,7 +380,7 @@ public partial class Painel : Window
         Titulo("Notch", "Preso no topo da tela, com música, relógio, notas e sistema.");
         var c = Cartao();
         LigarTopo(c, "Usar o notch", "Desliga a ilha dinâmica, porque os dois ficam no mesmo lugar.", "notch");
-        Chave(c, "Virar uma linha fina com janela maximizada", "Com a barra nova em cima, ele sempre fica fino para não cobrir os ícones.", cfg.NotchEncolher, v => { cfg.NotchEncolher = v; cfg.Salvar(); });
+        Chave(c, "Virar uma linha fina quando tiver janela embaixo", "Assim não cobre as abas do navegador. Deixe o mouse na linha para abrir. Com a barra nova em cima, ele sempre fica fino para não cobrir os ícones.", cfg.NotchEncolher, v => { cfg.NotchEncolher = v; cfg.Salvar(); });
         AvisoBateria(c);
         c = Cartao("Tamanho e cor");
         Regua(c, "Largura", 150, 420, "px", cfg.NotchLargura, v => { cfg.NotchLargura = (int)v; notch.Formato(); });
@@ -395,7 +395,7 @@ public partial class Painel : Window
         Titulo("Ilha dinâmica", "Uma pílula solta no topo, que cresce sozinha para mostrar o que está acontecendo.");
         var c = Cartao();
         LigarTopo(c, "Usar a ilha dinâmica", "Desliga o notch, porque os dois ficam no mesmo lugar.", "ilha");
-        Chave(c, "Virar uma linha fina com janela maximizada", "Com a barra nova em cima, ela sempre fica fina para não cobrir os ícones.", cfg.IlhaEncolher, v => { cfg.IlhaEncolher = v; cfg.Salvar(); });
+        Chave(c, "Virar uma linha fina quando tiver janela embaixo", "Assim não cobre as abas do navegador. Deixe o mouse na linha para abrir. Com a barra nova em cima, ela sempre fica fina para não cobrir os ícones.", cfg.IlhaEncolher, v => { cfg.IlhaEncolher = v; cfg.Salvar(); });
         AvisoBateria(c);
         c = Cartao("Crescer quando");
         Chave(c, "A música trocar", null, cfg.IlhaAvisoMusica, v => { cfg.IlhaAvisoMusica = v; cfg.Salvar(); });

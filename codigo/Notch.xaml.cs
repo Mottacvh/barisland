@@ -26,6 +26,7 @@ public partial class Notch : Window
     readonly DispatcherTimer tique = new() { Interval = TimeSpan.FromMilliseconds(500) };
     readonly DispatcherTimer rapido = new() { Interval = TimeSpan.FromMilliseconds(100) };
     readonly DispatcherTimer espera = new();
+    readonly DispatcherTimer topo = new() { Interval = TimeSpan.FromMilliseconds(250) };
     readonly DispatcherTimer salvar = new() { Interval = TimeSpan.FromSeconds(1) };
     readonly Stopwatch crono = new();
     readonly Grid[] paginas;
@@ -82,6 +83,8 @@ public partial class Notch : Window
         Formato();
         Tique();
         tique.Start();
+        topo.Tick += (_, _) => VerTopo();
+        topo.Start();
     }
 
     void Preparar()
@@ -224,7 +227,7 @@ public partial class Notch : Window
     public void Fechar() { aberto = false; Animar(); }
 
     void Esperar(int ms) { espera.Stop(); espera.Interval = TimeSpan.FromMilliseconds(ms); espera.Start(); }
-    void Entrou(object s, MouseEventArgs e) => Esperar(fino ? 300 : 120);
+    void Entrou(object s, MouseEventArgs e) => Esperar(fino ? 450 : 120);
     void Entrou(object s, DragEventArgs e) => Abrir(3);
     void Saiu(object s, MouseEventArgs e) => Esperar(100);
 
@@ -267,8 +270,7 @@ public partial class Notch : Window
         var frente = Teste ? Barra.Frente.Normal : Barra.JanelaDaFrente();
         bool mostrar = avisando || (cfg.NotchAtivo && frente != Barra.Frente.TelaCheia) || aberto;
         Ilha.Visibility = mostrar ? Visibility.Visible : Visibility.Collapsed;
-        bool novoFino = ((EhIlha ? cfg.IlhaEncolher : cfg.NotchEncolher) && frente == Barra.Frente.Maximizada) || (cfg.Dock.Ativa && cfg.Dock.Borda == "cima" && !Teste);
-        if (novoFino != fino) { fino = novoFino; Animar(); }
+        VerTopo();
         if (mostrar && hwnd != IntPtr.Zero && !Teste) Barra.SetWindowPos(hwnd, (IntPtr)(-1), 0, 0, 0, 0, 0x13);
 
         AtualizarIlha();
@@ -278,6 +280,20 @@ public partial class Notch : Window
         if (aberto || ((cfg.NotchAtivo || cfg.ModoCor == "musica") && (agora - leuMusica).TotalSeconds >= 3)) { leuMusica = agora; _ = LerMusica(); }
         if (aberto && aba == 3) LerSistema();
         if (aberto && aba == 0) LerSom();
+    }
+
+    /// <summary>Vira uma linha fina quando tem janela embaixo, para não cobrir abas e botões dela.</summary>
+    void VerTopo()
+    {
+        if (!cfg.NotchAtivo) return;
+        bool novo = cfg.Dock.Ativa && cfg.Dock.Borda == "cima" && !Teste;
+        if (!novo && (EhIlha ? cfg.IlhaEncolher : cfg.NotchEncolher) && !Teste)
+        {
+            double z = VisualTreeHelper.GetDpi(this).DpiScaleX, meio = SystemParameters.PrimaryScreenWidth / 2;
+            double lado = (EhIlha ? LarguraIlha : cfg.NotchLargura) / 2, pe = EhIlha ? cfg.IlhaDistancia + cfg.IlhaAltura : cfg.NotchAltura;
+            novo = Barra.Ocupado((int)((meio - lado) * z), 0, (int)((meio + lado) * z), (int)(pe * z));
+        }
+        if (novo != fino) { fino = novo; Animar(); }
     }
 
     // ---------- música ----------

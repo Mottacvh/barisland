@@ -391,6 +391,9 @@ public class Barra
 
     public enum Frente { Normal, Maximizada, TelaCheia }
 
+    // Partes do próprio Windows (fundo da tela, barra, menu Iniciar), que não contam como janela
+    static readonly string[] DoWindows = { "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Windows.UI.Core.CoreWindow", "XamlExplorerHostIslandWindow", JanelaOcultos };
+
     /// <summary>Diz se a janela da frente (na tela principal) está maximizada ou em tela cheia.</summary>
     public static Frente JanelaDaFrente()
     {
@@ -398,7 +401,7 @@ public class Barra
         if (h == IntPtr.Zero) return Frente.Normal;
         var sb = new StringBuilder(64);
         GetClassName(h, sb, 64);
-        if (new[] { "Progman", "WorkerW", "Shell_TrayWnd", "Windows.UI.Core.CoreWindow", "XamlExplorerHostIslandWindow", JanelaOcultos }.Contains(sb.ToString()))
+        if (DoWindows.Contains(sb.ToString()))
             return Frente.Normal;
         GetWindowThreadProcessId(h, out uint pid);
         if (pid == Environment.ProcessId) return Frente.Normal;
@@ -410,6 +413,28 @@ public class Barra
         GetWindowRect(h, out RECT r);
         bool cobre = r.l <= 0 && r.t <= 0 && r.r >= GetSystemMetrics(0) && r.b >= GetSystemMetrics(1);
         return cobre ? Frente.TelaCheia : IsZoomed(h) ? Frente.Maximizada : Frente.Normal;
+    }
+
+    /// <summary>Tem janela de outro programa neste pedaço da tela (em pixels), mesmo que não seja a da frente?</summary>
+    public static bool Ocupado(int l, int t, int r, int b)
+    {
+        bool achou = false;
+        EnumWindows((h, _) => !(achou = Ocupa(h, l, t, r, b)), IntPtr.Zero);
+        return achou;
+    }
+
+    internal static bool Ocupa(IntPtr h, int l, int t, int r, int b)
+    {
+        if (!IsWindowVisible(h) || IsIconic(h)) return false;
+        // Fora: janelinhas de ferramenta, as que não recebem foco e as que deixam o clique passar
+        if ((GetWindowLong(h, -20) & (0x80 | 0x20 | 0x08000000)) != 0) return false;
+        if (!GetWindowRect(h, out RECT w) || w.l >= r || w.r <= l || w.t >= b || w.b <= t) return false;
+        GetWindowThreadProcessId(h, out uint pid);
+        if (pid == Environment.ProcessId) return false;
+        if (DwmGetWindowAttribute(h, 14, out int oculta, 4) == 0 && oculta != 0) return false; // outra área de trabalho, app suspenso
+        var sb = new StringBuilder(64);
+        GetClassName(h, sb, 64);
+        return !DoWindows.Contains(sb.ToString());
     }
 
     static ABD Novo() { var d = new ABD(); d.cb = Marshal.SizeOf(d); return d; }
@@ -434,6 +459,10 @@ public class Barra
     [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(long p, uint f);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+    delegate bool Cada(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Cada c, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int t);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr d, int x, int y, int w, int a, uint f);

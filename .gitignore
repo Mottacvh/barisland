@@ -1,0 +1,6 @@
+app/
+publicar/
+bin/
+obj/
+.vs/
+*.user

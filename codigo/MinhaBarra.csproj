@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyTitle>Minha Barra</AssemblyTitle>
+    <Version>1.0.0</Version>
+    <DebugType>none</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=/MinhaBarra</PathMap>
+    <StartupObject>MinhaBarra.Inicio</StartupObject>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationIcon>icone.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

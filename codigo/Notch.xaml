@@ -1,0 +1,103 @@
+<Window x:Class="MinhaBarra.Notch" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Notch" Width="580" Height="300"
+        WindowStyle="None" AllowsTransparency="True" Background="{x:Null}" ResizeMode="NoResize" ShowInTaskbar="False"
+        ShowActivated="False" Topmost="True" Foreground="White" FontFamily="Segoe UI" FontSize="13">
+  <Grid>
+    <Border x:Name="Ilha" Background="Black" CornerRadius="0,0,16,16" Width="230" Height="30" ClipToBounds="True"
+            HorizontalAlignment="Center" VerticalAlignment="Top" MouseEnter="Entrou" MouseLeave="Saiu" AllowDrop="True" Drop="Soltou" DragEnter="Entrou">
+      <Grid>
+        <DockPanel x:Name="Mini" Margin="16,0" Height="30" VerticalAlignment="Top">
+          <TextBlock x:Name="MiniHora" VerticalAlignment="Center" FontWeight="SemiBold"/>
+          <TextBlock x:Name="MiniInfo" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"
+                     Foreground="{StaticResource Suave}" Margin="12,0,0,0"/>
+        </DockPanel>
+        <Grid x:Name="Cheio" Width="560" Height="280" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top">
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,8">
+            <RadioButton x:Name="Aba0" Content="Música" Style="{StaticResource Escolha}" Checked="Aba"/>
+            <RadioButton x:Name="Aba1" Content="Relógio" Style="{StaticResource Escolha}" Checked="Aba"/>
+            <RadioButton x:Name="Aba2" Content="Notas" Style="{StaticResource Escolha}" Checked="Aba"/>
+            <RadioButton x:Name="Aba3" Content="Sistema" Style="{StaticResource Escolha}" Checked="Aba"/>
+            <Button Content="⚙" ToolTip="Abrir painel" Click="Config_Click" Padding="9,5"/>
+          </StackPanel>
+
+          <Grid x:Name="P0" Grid.Row="1" Margin="24,8,24,20">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Border Width="150" Height="150" CornerRadius="12" Background="{StaticResource Caixa}">
+              <Grid><TextBlock Text="♪" FontSize="54" Foreground="#55555F" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Border CornerRadius="12"><Border.Background><ImageBrush x:Name="Capa" Stretch="UniformToFill"/></Border.Background></Border></Grid>
+            </Border>
+            <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center">
+              <TextBlock x:Name="Musica" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+              <TextBlock x:Name="Artista" Foreground="{StaticResource Suave}" TextTrimming="CharacterEllipsis" Margin="0,2,0,6"/>
+              <StackPanel x:Name="Tempo">
+                <Border Background="Transparent" Padding="0,6" Cursor="Hand" MouseLeftButtonDown="Pular" ToolTip="Clique para ir a esse ponto"><ProgressBar x:Name="Progresso" Maximum="1"/></Border>
+                <DockPanel><TextBlock x:Name="Agora" FontSize="11" Foreground="{StaticResource Suave}"/><TextBlock x:Name="Fim" FontSize="11" Foreground="{StaticResource Suave}" HorizontalAlignment="Right"/></DockPanel>
+              </StackPanel>
+              <StackPanel x:Name="Controles" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
+                <Button Content="&#xE892;" ToolTip="Voltar" FontFamily="Segoe MDL2 Assets" FontSize="16" Click="Anterior"/>
+                <Button x:Name="Tocar" Content="&#xE768;" ToolTip="Tocar ou pausar" FontFamily="Segoe MDL2 Assets" FontSize="20" Margin="10,0" Background="{DynamicResource Destaque}" Click="TocarPausar"/>
+                <Button Content="&#xE893;" ToolTip="Pular" FontFamily="Segoe MDL2 Assets" FontSize="16" Click="Proxima"/>
+              </StackPanel>
+              <DockPanel x:Name="Som" Margin="0,10,0,0">
+                <Button x:Name="MudoBt" Content="&#xE767;" ToolTip="Ligar ou desligar o som" FontFamily="Segoe MDL2 Assets" FontSize="14" Padding="7,5" Background="Transparent" Click="Mudo_Click"/>
+                <TextBlock x:Name="VolTxt" DockPanel.Dock="Right" Width="38" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Suave}"/>
+                <Slider x:Name="Vol" Maximum="100" LargeChange="5" SmallChange="2" ValueChanged="VolMudou" Margin="4,0" VerticalAlignment="Center"/>
+              </DockPanel>
+            </StackPanel>
+          </Grid>
+
+          <Grid x:Name="P1" Grid.Row="1" Margin="24,4,24,20" Visibility="Collapsed">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+            <StackPanel HorizontalAlignment="Center">
+              <TextBlock x:Name="Hora" FontSize="38" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+              <TextBlock x:Name="Data" Foreground="{StaticResource Suave}" HorizontalAlignment="Center"/>
+            </StackPanel>
+            <UniformGrid Grid.Row="1" Columns="2" Margin="0,12,0,0">
+              <Border Background="{StaticResource Caixa}" CornerRadius="12" Margin="0,0,6,0"><StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock x:Name="Crono" FontSize="22" HorizontalAlignment="Center" Text="00:00.0"/>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0"><Button x:Name="CronoBt" Content="Cronômetro" Click="Crono_Click" Background="{DynamicResource Destaque}"/><Button Content="Zerar" Click="CronoZerar" Margin="6,0,0,0"/></StackPanel>
+              </StackPanel></Border>
+              <Border Background="{StaticResource Caixa}" CornerRadius="12" Margin="6,0,0,0"><StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock x:Name="TimerTxt" FontSize="22" HorizontalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                  <Button Content="−1" Click="TimerMenos"/><Button Content="+1" Click="TimerMais" Margin="6,0"/><Button Content="+10" Click="TimerMais10" Margin="0,0,6,0"/>
+                  <Button x:Name="TimerBt" Content="Timer" Click="Timer_Click" Background="{DynamicResource Destaque}"/></StackPanel>
+              </StackPanel></Border>
+            </UniformGrid>
+          </Grid>
+
+          <Grid x:Name="P2" Grid.Row="1" Margin="24,4,24,18" Visibility="Collapsed">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
+            <Border Background="{StaticResource Caixa}" CornerRadius="12" Padding="4" Margin="0,0,10,0">
+              <TextBox x:Name="NotaTxt" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" TextChanged="NotaMudou" Background="Transparent" Tag="Anote aqui, salva sozinho"/>
+            </Border>
+            <DockPanel Grid.Column="1">
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,2">
+                <Button DockPanel.Dock="Right" Content="+" Click="Adicionar" Margin="5,0,0,0" Background="{DynamicResource Destaque}" ToolTip="Adicionar"/>
+                <TextBox x:Name="NovaHora" DockPanel.Dock="Right" Width="60" Margin="5,0,0,0" MaxLength="5" KeyDown="NovaTecla" Tag="18:30" ToolTip="Hora do lembrete (opcional)"/>
+                <TextBox x:Name="NovaTxt" KeyDown="NovaTecla" Tag="Nova tarefa"/>
+              </DockPanel>
+              <TextBlock x:Name="Dica" DockPanel.Dock="Top" FontSize="11" Foreground="{StaticResource Suave}" Margin="2,2,0,4"/>
+              <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Lista"/></ScrollViewer>
+            </DockPanel>
+          </Grid>
+
+          <Grid x:Name="P3" Grid.Row="1" Margin="24,4,24,18" Visibility="Collapsed">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+            <UniformGrid x:Name="Medidores" Columns="4"/>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0"><WrapPanel x:Name="Atalhos"/></ScrollViewer>
+          </Grid>
+        </Grid>
+
+        <StackPanel x:Name="Aviso" Width="480" Height="130" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center">
+          <TextBlock x:Name="AvisoTxt" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,22,0,12" MaxHeight="50"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+            <Button x:Name="AdiarBt" Content="Mais 5 min" Margin="0,0,8,0" Click="Adiar"/>
+            <Button Content="OK" Width="90" Background="{DynamicResource Destaque}" Click="AvisoOk"/>
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

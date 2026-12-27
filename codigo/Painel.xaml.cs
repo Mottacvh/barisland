@@ -1,0 +1,463 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Microsoft.Win32;
+using Forms = System.Windows.Forms;
+
+namespace MinhaBarra;
+
+public partial class Painel : Window
+{
+    const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    readonly Config cfg;
+    readonly Barra barra;
+    readonly Notch notch;
+    readonly Action<bool> ligarDock;
+    readonly Action mudouDock;
+    Action pagina;
+
+    DockCfg D => cfg.Dock;
+
+    public Painel(Config c, Barra b, Notch n, Action<bool> ligar, Action mudou)
+    {
+        cfg = c; barra = b; notch = n; ligarDock = ligar; mudouDock = mudou;
+        InitializeComponent();
+        SourceInitialized += (_, _) => BarraEscura(this);
+        foreach (var (nome, icone, pag) in new (string, string, Action)[]
+        {
+            ("Início", "\uE80F", Inicio), ("Tamanho e cantos", "\uE740", Formato), ("Posição", "\uE7C2", Posicao), ("Cores", "\uE790", Cores), ("Itens da barra", "\uE71D", Itens),
+            ("Movimento", "\uE945", Movimento),
+            ("Notch", "\uE7F4", PagNotch), ("Barra do Windows", "\uE770", Original), ("Geral", "\uE713", Geral)
+        })
+        {
+            var r = new RadioButton { Content = nome, Tag = icone, Style = (Style)FindResource("Menu"), GroupName = "abas" };
+            r.Checked += (_, _) => { pagina = pag; Redesenhar(); Rolagem.ScrollToTop(); };
+            Abas.Children.Add(r);
+        }
+        Ir(0);
+    }
+
+    public void Ir(int i) => ((RadioButton)Abas.Children[i]).IsChecked = true;
+    public void Redesenhar() { Pagina.Children.Clear(); pagina(); }
+
+    // ---------- páginas ----------
+    void Inicio()
+    {
+        Titulo("Início", "Escolha um estilo pronto e depois ajuste do seu jeito.");
+        Chave(Cartao(), "Usar a barra nova", "Fica no lugar da barra do Windows. Desligue para voltar à original.", D.Ativa, v => { ligarDock(v); Redesenhar(); });
+
+        var estilos = Cartao("Estilos da barra");
+        var g = Linha(estilos);
+        Estilo(g, "Ilha", "baixo", 50, 44, 70, 10, 6, false);
+        Estilo(g, "Cápsula", "baixo", 50, 38, 100, 8, 2, false);
+        Estilo(g, "Clássica", "baixo", 50, 40, 0, 0, 4, true);
+        Estilo(g, "Lateral", "esquerda", 50, 44, 70, 10, 6, false);
+        Estilo(g, "Topo", "cima", 50, 34, 55, 6, 4, true);
+
+        if (D.Ativa)
+        {
+            var r = Cartao("Ajuste rápido");
+            Regua(r, "Arredondamento", 0, 100, "%", D.Arredondar ?? 70, v => { D.Arredondar = (int)v; D.CantosSeparados = false; });
+            Regua(r, "Tamanho", 24, 80, "px", D.Tamanho, v => D.Tamanho = (int)v);
+            Regua(r, "Fundo (0% fica transparente)", 0, 100, "%", D.Fundo, v => D.Fundo = (int)v);
+        }
+
+        var meus = Cartao("Meus estilos");
+        meus.Children.Add(new TextBlock { Text = "Guarda a forma e as cores de agora, para voltar a elas com um clique.", Foreground = Suave, TextWrapping = TextWrapping.Wrap });
+        var ml = Linha(meus);
+        foreach (var e in cfg.Estilos)
+        {
+            Botao(ml, e.Nome, () => { cfg.UsarEstilo(e); App.Destacar(cfg.Destaque); barra.Aplicar(); Mudou(); Redesenhar(); }, e.Destaque);
+            var x = (Button)ml.Children[^1];
+            x.Margin = new Thickness(0, 0, 2, 8);
+            Mini(ml, "\uE711", "Apagar estilo " + e.Nome, true, () => { cfg.Estilos.Remove(e); cfg.Salvar(); Redesenhar(); });
+            ((Button)ml.Children[^1]).Margin = new Thickness(0, 0, 12, 8);
+        }
+        var novo = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+        var caixaNome = new TextBox { Tag = "Nome do estilo", MaxLength = 24 };
+        AutomationProperties.SetName(caixaNome, "Nome do estilo");
+        var salvar = new Button { Content = "Salvar estilo atual", Margin = new Thickness(8, 0, 0, 0), Background = Cor(cfg.Destaque) };
+        salvar.Click += (_, _) =>
+        {
+            string n = caixaNome.Text.Trim();
+            cfg.GuardarEstilo(n.Length > 0 ? n : "Estilo " + (cfg.Estilos.Count + 1));
+            Redesenhar();
+        };
+        DockPanel.SetDock(salvar, System.Windows.Controls.Dock.Right);
+        novo.Children.Add(salvar); novo.Children.Add(caixaNome);
+        meus.Children.Add(novo);
+
+        var temas = Linha(Cartao("Temas de cor"));
+        foreach (var (nome, modo, cor, opac, fundo, destaque) in new[]
+        {
+            ("Original", "padrao", cfg.Cor, 100, 88, "#7C3AED"), ("Vidro", "padrao", cfg.Cor, 75, 45, "#0E7490"),
+            ("Noite", "cor", "#000000", 100, 100, "#4F46E5"), ("Oceano", "cor", "#0369A1", 90, 90, "#0369A1"),
+            ("Floresta", "cor", "#166534", 95, 90, "#15803D"), ("Pôr do sol", "cor", "#EA580C", 95, 90, "#C2410C"),
+            ("Festa", "arcoiris", cfg.Cor, 100, 90, "#BE185D"), ("Música", "musica", cfg.Cor, 100, 90, "#7C3AED")
+        })
+            Botao(temas, nome, () =>
+            {
+                cfg.ModoCor = modo; cfg.Cor = cor; cfg.Opacidade = opac; D.Fundo = fundo; cfg.Destaque = destaque;
+                App.Destacar(destaque); barra.Aplicar(); cfg.Salvar(); Redesenhar();
+            }, destaque);
+    }
+
+    void Estilo(Panel p, string nome, string borda, double lugar, int tam, int canto, int margem, int espaco, bool inteira)
+    {
+        // Miniatura da tela com a barra no lugar
+        bool vert = borda is "esquerda" or "direita";
+        var mini = new Border { CornerRadius = new CornerRadius(tam / 10.0 * canto / 100), Margin = new Thickness(margem / 2.5) };
+        mini.SetResourceReference(Border.BackgroundProperty, "Destaque");
+        double esp = tam / 5.0, comp = inteira ? double.NaN : vert ? 34 : 58;
+        mini.Width = vert ? esp : comp; mini.Height = vert ? comp : esp;
+        mini.HorizontalAlignment = borda == "esquerda" ? HorizontalAlignment.Left : inteira ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
+        mini.VerticalAlignment = borda == "baixo" ? VerticalAlignment.Bottom : borda == "cima" ? VerticalAlignment.Top : VerticalAlignment.Center;
+        var s = new StackPanel();
+        s.Children.Add(new Border { Width = 86, Height = 54, CornerRadius = new CornerRadius(6), Background = Cor("#3A3A46"), Child = mini });
+        s.Children.Add(new TextBlock { Text = nome, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 7, 0, 0) });
+        var b = new Button { Content = s, Padding = new Thickness(9), Margin = new Thickness(0, 0, 8, 8), Background = Cor("#26262E") };
+        AutomationProperties.SetName(b, "Estilo " + nome);
+        b.Click += (_, _) =>
+        {
+            D.Borda = borda; D.Lugar = lugar; D.Tamanho = tam; D.Arredondar = canto; D.CantosSeparados = false; D.Margem = margem; D.Espaco = espaco; D.Inteira = inteira;
+            if (D.Ativa) Mudou(); else ligarDock(true);
+            Redesenhar();
+        };
+        p.Children.Add(b);
+    }
+
+    void Formato()
+    {
+        Titulo("Tamanho e cantos", "A barra muda na hora. Arraste o controle, use − e + ou digite o número.");
+        PedirBarra();
+        var c = Cartao("Arredondamento");
+        if (!D.CantosSeparados) Regua(c, "Cantos da barra", 0, 100, "%", D.Arredondar ?? 70, v => D.Arredondar = (int)v);
+        else
+        {
+            var nomes = new[] { "Em cima, à esquerda", "Em cima, à direita", "Embaixo, à direita", "Embaixo, à esquerda" };
+            foreach (int i in new[] { 0, 1, 3, 2 }) Regua(c, nomes[i], 0, 100, "%", D.Cantos[i], v => D.Cantos[i] = (int)v);
+        }
+        Chave(c, "Escolher cada canto separado", null, D.CantosSeparados, v =>
+        {
+            D.CantosSeparados = v;
+            if (v) D.Cantos = Enumerable.Repeat(D.Arredondar ?? 70, 4).ToArray();
+            Mudou(); Redesenhar();
+        });
+        Regua(c, "Cantos dos ícones", 0, 100, "%", D.IconeCanto, v => D.IconeCanto = (int)v);
+
+        c = Cartao("Tamanho");
+        Regua(c, "Tamanho da barra", 24, 80, "px", D.Tamanho, v => D.Tamanho = (int)v);
+        Regua(c, "Tamanho dos ícones dentro dela", 40, 100, "%", D.Icone, v => D.Icone = (int)v);
+        Regua(c, "Espaço entre os ícones", 0, 30, "px", D.Espaco, v => D.Espaco = (int)v);
+        Regua(c, "Folga em volta dos ícones", 0, 30, "px", D.Folga, v => D.Folga = (int)v);
+
+        c = Cartao("Contorno");
+        Regua(c, "Grossura", 0, 6, "px", D.ContornoPx, v => D.ContornoPx = (int)v);
+        var l = Linha(c, "Cor do contorno");
+        Botao(l, "Suave", () => { D.ContornoCor = ""; Mudou(); });
+        Paleta(l, () => D.ContornoCor, v => { D.ContornoCor = v; if (D.ContornoPx == 0) D.ContornoPx = 2; Mudou(); Redesenhar(); });
+    }
+
+    void Posicao()
+    {
+        Titulo("Posição", "Você também pode arrastar a barra pelas pontas ou pelos espaços vazios.");
+        PedirBarra();
+        var pos = Cartao("Lugar na tela");
+        var linha = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 8) };
+        pos.Children.Add(linha);
+        var tela = new Grid { Width = 190, Height = 112, Margin = new Thickness(0, 0, 24, 0) };
+        tela.Children.Add(new Border { Background = Cor("#2B2B34"), CornerRadius = new CornerRadius(8) });
+        foreach (var (nome, borda, h, v) in new[]
+        {
+            ("Em cima", "cima", HorizontalAlignment.Center, VerticalAlignment.Top), ("Embaixo", "baixo", HorizontalAlignment.Center, VerticalAlignment.Bottom),
+            ("Na esquerda", "esquerda", HorizontalAlignment.Left, VerticalAlignment.Center), ("Na direita", "direita", HorizontalAlignment.Right, VerticalAlignment.Center)
+        })
+        {
+            bool vert = borda is "esquerda" or "direita";
+            var b = new Button { Width = vert ? 16 : 100, Height = vert ? 60 : 16, Padding = new Thickness(0), Margin = new Thickness(6), HorizontalAlignment = h, VerticalAlignment = v, ToolTip = nome, Background = Cor("#55555F") };
+            if (D.Borda == borda) b.SetResourceReference(BackgroundProperty, "Destaque");
+            AutomationProperties.SetName(b, nome);
+            b.Click += (_, _) => { D.Borda = borda; Mudou(); Redesenhar(); };
+            tela.Children.Add(b);
+        }
+        linha.Children.Add(tela);
+        linha.Children.Add(new TextBlock { Text = "Clique no lado da tela\nonde a barra deve ficar.", Foreground = Suave, VerticalAlignment = VerticalAlignment.Center });
+        Regua(pos, "Deslocar ao longo da borda", 0, 100, "%", D.Lugar, v => D.Lugar = v);
+        Regua(pos, "Distância da borda", 0, 60, "px", D.Margem, v => D.Margem = (int)v);
+        Chave(pos, "Ocupar a borda inteira", null, D.Inteira, v => { D.Inteira = v; Mudou(); });
+    }
+
+    void Movimento()
+    {
+        Titulo("Movimento", null);
+        PedirBarra();
+        var c = Cartao("Ícones");
+        Chave(c, "Crescer com o mouse em cima", null, D.Zoom, v => { D.Zoom = v; Mudou(); });
+        Regua(c, "Quanto crescem", 5, 100, "%", D.ZoomForca, v => D.ZoomForca = (int)v);
+        c = Cartao("Ocultar");
+        Chave(c, "Ocultar a barra sozinha", "Ela aparece quando você encosta o mouse na borda. Com este painel em uso, fica sempre à mostra.", D.AutoOcultar, v => { D.AutoOcultar = v; Mudou(); });
+        Regua(c, "Tempo até se esconder", 100, 3000, "ms", D.Demora, v => D.Demora = (int)v, 100);
+    }
+
+    /// <summary>Cores prontas mais o seletor completo.</summary>
+    void Paleta(Panel l, Func<string> atual, Action<string> usar)
+    {
+        foreach (var cor in new[] { "#7C3AED", "#2563EB", "#0891B2", "#16A34A", "#EAB308", "#EA580C", "#DC2626", "#DB2777", "#FFFFFF", "#000000" }) Bolinha(l, cor, () => usar(cor));
+        Botao(l, "Outra...", () =>
+        {
+            var a = Barra.LerCor(atual());
+            using var d = new Forms.ColorDialog { FullOpen = true, Color = System.Drawing.Color.FromArgb(a.R, a.G, a.B) };
+            if (d.ShowDialog() == Forms.DialogResult.OK) usar($"#{d.Color.R:X2}{d.Color.G:X2}{d.Color.B:X2}");
+        });
+    }
+
+    void Cores()
+    {
+        Titulo("Cores", "A cor vale para a barra nova e para a do Windows.");
+        var c = Cartao("Cor da barra");
+        Escolha(c, null, cfg.ModoCor, m => { cfg.ModoCor = m; barra.Aplicar(); cfg.Salvar(); Redesenhar(); },
+            ("Padrão", "padrao"), ("Cor fixa", "cor"), ("Degradê", "degrade"), ("Arco-íris", "arcoiris"), ("Horário", "horario"), ("Capa da música", "musica"));
+        bool deg = cfg.ModoCor == "degrade";
+        void Usar() { if (cfg.ModoCor != "degrade") cfg.ModoCor = "cor"; barra.Aplicar(); cfg.Salvar(); Redesenhar(); }
+        Paleta(Linha(c, deg ? "Primeira cor" : "Cor fixa"), () => cfg.Cor, v => { cfg.Cor = v; Usar(); });
+        if (deg)
+        {
+            Paleta(Linha(c, "Segunda cor"), () => cfg.Cor2, v => { cfg.Cor2 = v; Usar(); });
+            c.Children.Add(new TextBlock { Text = "O degradê aparece na barra nova. A do Windows usa só a primeira cor.", FontSize = 12, Foreground = Suave });
+        }
+        var t = Cartao("Transparência");
+        if (D.Ativa) Regua(t, "Fundo da barra nova (os ícones não mudam)", 0, 100, "%", D.Fundo, v => D.Fundo = (int)v);
+        else Regua(t, "Barra do Windows (clareia os ícones também)", 20, 100, "%", cfg.Opacidade, v => { cfg.Opacidade = (int)v; barra.Aplicar(); });
+        Chave(t, "Voltar ao normal com janela maximizada", null, cfg.NormalMaximizada, v => { cfg.NormalMaximizada = v; barra.Aplicar(); cfg.Salvar(); });
+        var b = Linha(Cartao("Cor dos botões e detalhes"));
+        foreach (var cor in new[] { "#7C3AED", "#4F46E5", "#2563EB", "#0E7490", "#15803D", "#C2410C", "#DC2626", "#BE185D" })
+            Bolinha(b, cor, () => { cfg.Destaque = cor; App.Destacar(cor); cfg.Salvar(); });
+    }
+
+    void Itens()
+    {
+        Titulo("Itens da barra", "O que aparece na barra nova.");
+        PedirBarra();
+        var c = Cartao("Mostrar");
+        Chave(c, "Botão Iniciar", null, D.Iniciar, v => { D.Iniciar = v; Mudou(); });
+        Chave(c, "Pesquisa", null, D.Pesquisa, v => { D.Pesquisa = v; Mudou(); });
+        Chave(c, "Som, bateria e ícones escondidos", null, D.Sistema, v => { D.Sistema = v; Mudou(); });
+        Chave(c, "Relógio", null, D.Relogio, v => { D.Relogio = v; Mudou(); });
+        Chave(c, "Segundos no relógio da barra", null, D.Segundos, v => { D.Segundos = v; Mudou(); });
+        Chave(c, "Data", null, D.Data, v => { D.Data = v; Mudou(); });
+        Escolha(c, "Marca de programa aberto", D.Marca, v => { D.Marca = v; Mudou(); }, ("Ponto", "ponto"), ("Linha", "linha"), ("Nenhuma", "nenhuma"));
+        if (D.Fixados == null) return; // a barra nova nunca foi ligada
+        var f = Cartao("Programas fixados");
+        for (int i = 0; i < D.Fixados.Count; i++)
+        {
+            int n = i;
+            var a = D.Fixados[i];
+            var d = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+            var bts = new StackPanel { Orientation = Orientation.Horizontal };
+            DockPanel.SetDock(bts, System.Windows.Controls.Dock.Right);
+            void Trocar(int para) { D.Fixados.RemoveAt(n); D.Fixados.Insert(para, a); Mudou(); Redesenhar(); }
+            Mini(bts, "\uE70E", "Subir " + a.Nome, n > 0, () => Trocar(n - 1));
+            Mini(bts, "\uE70D", "Descer " + a.Nome, n < D.Fixados.Count - 1, () => Trocar(n + 1));
+            Mini(bts, "\uE711", "Tirar " + a.Nome, true, () => { D.Fixados.RemoveAt(n); Mudou(); Redesenhar(); });
+            d.Children.Add(bts);
+            d.Children.Add(new Image { Source = Programas.Icone(a.Alvo), Width = 24, Height = 24, Margin = new Thickness(0, 0, 12, 0) });
+            d.Children.Add(new TextBlock { Text = a.Nome, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            f.Children.Add(d);
+        }
+        Botao(Linha(f), "Adicionar programa", () => new Escolher((nome, alvo) =>
+        {
+            if (D.Fixados.Any(x => x.Alvo == alvo)) return; // já está na barra
+            D.Fixados.Add(new Atalho { Nome = nome, Alvo = alvo });
+            Mudou();
+            if (IsLoaded) Redesenhar();
+        }).Show(), cfg.Destaque);
+    }
+
+    void PagNotch()
+    {
+        Titulo("Notch", "A ilha no topo da tela, com música, relógio, notas e sistema.");
+        var c = Cartao();
+        Chave(c, "Mostrar o notch", null, cfg.NotchAtivo, v => { cfg.NotchAtivo = v; cfg.Salvar(); });
+        Chave(c, "Virar uma linha fina com janela maximizada", "Com a barra nova em cima, ele sempre fica fino para não cobrir os ícones.", cfg.NotchEncolher, v => { cfg.NotchEncolher = v; cfg.Salvar(); });
+        Chave(c, "Avisar quando a bateria chegar a 20%", null, cfg.AvisoBateria, v => { cfg.AvisoBateria = v; cfg.Salvar(); });
+        FormaNotch();
+    }
+
+    void FormaNotch()
+    {
+        void Aplicar() => notch.Formato();
+        var c = Cartao("Forma do notch");
+        Regua(c, "Largura", 150, 420, "px", cfg.NotchLargura, v => { cfg.NotchLargura = (int)v; Aplicar(); });
+        Regua(c, "Altura", 24, 56, "px", cfg.NotchAltura, v => { cfg.NotchAltura = (int)v; Aplicar(); });
+        Regua(c, "Arredondamento", 0, 100, "%", cfg.NotchCanto, v => { cfg.NotchCanto = (int)v; Aplicar(); });
+        Regua(c, "Fundo", 30, 100, "%", cfg.NotchFundo, v => { cfg.NotchFundo = (int)v; Aplicar(); });
+        var l = Linha(c, "Cor do notch");
+        foreach (var cor in new[] { "#000000", "#18181E", "#1E1B4B", "#0C2A3F", "#0B3B24", "#431407", "#4A0D2B" }) Bolinha(l, cor, () => { cfg.NotchCor = cor; cfg.Salvar(); Aplicar(); });
+    }
+
+    void Original()
+    {
+        Titulo("Barra do Windows", "Opções da barra original. Elas valem quando a barra nova está desligada.");
+        var c = Cartao();
+        Reg(c, "Posição dos ícones", Barra.Avancado, "TaskbarAl", 1, ("Esquerda", 0), ("Centro", 1));
+        Reg(c, "Tamanho dos ícones", Barra.Avancado, "IconSizePreference", 2, ("Normal", 1), ("Pequeno", 0), ("Pequeno só se encher", 2));
+        Reg(c, "Pesquisa", Barra.Pesquisa, "SearchboxTaskbarMode", 2, ("Sem", 0), ("Ícone", 1), ("Ícone e texto", 3), ("Caixa", 2));
+        Reg(c, "Juntar janelas do mesmo programa", Barra.Avancado, "TaskbarGlomLevel", 0, ("Sempre", 0), ("Se encher", 1), ("Nunca", 2));
+        Reg(c, "Tema do Windows na barra e no menu Iniciar", Barra.Tema, "SystemUsesLightTheme", 1, ("Escuro", 0), ("Claro", 1));
+        c = Cartao();
+        Chave(c, "Botão de visão de tarefas", null, Barra.Ler(Barra.Avancado, "ShowTaskViewButton", 1) == 1, v => barra.Definir(Barra.Avancado, "ShowTaskViewButton", v ? 1 : 0));
+        Chave(c, "Segundos no relógio", null, Barra.Ler(Barra.Avancado, "ShowSecondsInSystemClock", 0) == 1, v => barra.Definir(Barra.Avancado, "ShowSecondsInSystemClock", v ? 1 : 0));
+        if (!D.Ativa) Chave(c, "Ocultar automaticamente", null, Barra.OcultarAuto, v => barra.DefinirOcultar(v));
+    }
+
+    void Geral()
+    {
+        Titulo("Geral", null);
+        var c = Cartao();
+        bool inicia;
+        using (var k = Registry.CurrentUser.OpenSubKey(Run)) inicia = k?.GetValue("MinhaBarra") != null;
+        Chave(c, "Iniciar junto com o Windows", null, inicia, v =>
+        {
+            using var k = Registry.CurrentUser.CreateSubKey(Run);
+            if (v) k.SetValue("MinhaBarra", $"\"{Environment.ProcessPath}\" --quieto"); else k.DeleteValue("MinhaBarra", false);
+        });
+        c = Cartao("Atalhos do teclado");
+        c.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Suave, LineHeight = 24,
+            Text = "Ctrl+Alt+B  esconde ou mostra a barra\nCtrl+Alt+N  abre o notch" + (notch.TeclasOk ? "" : "\nOutro programa já usa um desses atalhos, então ele pode não funcionar.") });
+        c = Cartao("Voltar atrás");
+        c.Children.Add(new TextBlock { Text = "Desliga a barra nova e devolve a do Windows como era antes do programa.", Foreground = Suave, TextWrapping = TextWrapping.Wrap });
+        var l = Linha(c);
+        Botao(l, "Restaurar a barra original", () => { ligarDock(false); barra.RestaurarTudo(); Redesenhar(); });
+        Botao(l, "Fechar o programa", () => Application.Current.Shutdown());
+    }
+
+    // ---------- peças ----------
+    void Mudou() { cfg.SalvarLogo(); mudouDock(); }
+    static SolidColorBrush Cor(string c) => new(Barra.LerCor(c));
+    Brush Suave => (Brush)FindResource("Suave");
+
+    void Titulo(string t, string sub)
+    {
+        Pagina.Children.Add(new TextBlock { Text = t, FontSize = 26, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 4) });
+        if (sub != null) Pagina.Children.Add(new TextBlock { Text = sub, Foreground = Suave, TextWrapping = TextWrapping.Wrap });
+        Pagina.Children.Add(new Border { Height = 16 });
+    }
+
+    StackPanel Cartao(string titulo = null)
+    {
+        var s = new StackPanel();
+        if (titulo != null) s.Children.Add(new TextBlock { Text = titulo, FontSize = 16, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+        Pagina.Children.Add(new Border { Background = Cor("#1C1C22"), CornerRadius = new CornerRadius(14), Padding = new Thickness(20, 14, 20, 14), Margin = new Thickness(0, 0, 0, 14), Child = s });
+        return s;
+    }
+
+    void PedirBarra()
+    {
+        if (D.Ativa) return;
+        var c = Cartao();
+        c.Children.Add(new TextBlock { Text = "Estas opções são da barra nova, que está desligada.", Margin = new Thickness(0, 0, 0, 4) });
+        Botao(Linha(c), "Ligar a barra nova", () => { ligarDock(true); Redesenhar(); }, cfg.Destaque);
+    }
+
+    WrapPanel Linha(Panel p, string rotulo = null)
+    {
+        if (rotulo != null) p.Children.Add(new TextBlock { Text = rotulo, Foreground = Suave, Margin = new Thickness(0, 10, 0, 2) });
+        var w = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+        p.Children.Add(w);
+        return w;
+    }
+
+    void Botao(Panel p, string nome, Action a, string cor = "#33333D")
+    {
+        var b = new Button { Content = nome, Margin = new Thickness(0, 0, 8, 8), Background = Cor(cor) };
+        b.Click += (_, _) => a();
+        p.Children.Add(b);
+    }
+
+    void Bolinha(Panel p, string cor, Action a)
+    {
+        var b = new Button { Width = 34, Height = 34, Margin = new Thickness(0, 0, 8, 8), Background = Cor(cor), ToolTip = cor };
+        b.Click += (_, _) => a();
+        p.Children.Add(b);
+    }
+
+    void Mini(Panel p, string g, string nome, bool pode, Action a)
+    {
+        var b = new Button { Content = g, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 11, Padding = new Thickness(9, 7, 9, 7), Margin = new Thickness(5, 0, 0, 0), ToolTip = nome, IsEnabled = pode, Opacity = pode ? 1 : 0.35 };
+        AutomationProperties.SetName(b, nome);
+        b.Click += (_, _) => a();
+        p.Children.Add(b);
+    }
+
+    void Chave(Panel p, string nome, string sub, bool valor, Action<bool> mudar)
+    {
+        var d = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+        var c = new CheckBox { IsChecked = valor, VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetName(c, nome);
+        c.Checked += (_, _) => mudar(true);
+        c.Unchecked += (_, _) => mudar(false);
+        DockPanel.SetDock(c, System.Windows.Controls.Dock.Right);
+        d.Children.Add(c);
+        var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        t.Children.Add(new TextBlock { Text = nome });
+        if (sub != null) t.Children.Add(new TextBlock { Text = sub, FontSize = 12, Foreground = Suave, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 12, 0) });
+        d.Children.Add(t);
+        p.Children.Add(d);
+    }
+
+    void Regua(Panel p, string nome, double min, double max, string un, double valor, Action<double> mudar, double passo = 1)
+    {
+        var s = new Slider { Minimum = min, Maximum = max, Value = valor, TickFrequency = passo, IsSnapToTickEnabled = true, SmallChange = passo, LargeChange = passo * 5, Margin = new Thickness(0, 2, 0, 4) };
+        AutomationProperties.SetName(s, nome);
+        var d = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+        var lado = new StackPanel { Orientation = Orientation.Horizontal };
+        DockPanel.SetDock(lado, System.Windows.Controls.Dock.Right);
+        var n = new TextBox { Text = $"{valor:0}", Width = 56, TextAlignment = TextAlignment.Center, Padding = new Thickness(4, 3, 4, 3), Margin = new Thickness(5, 0, 5, 0) };
+        AutomationProperties.SetName(n, nome + ", número");
+        void Digitou()
+        {
+            if (double.TryParse(n.Text, out double v)) s.Value = Math.Clamp(v, min, max);
+            n.Text = $"{s.Value:0}";
+        }
+        n.LostFocus += (_, _) => Digitou();
+        n.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) Digitou(); };
+        Mini(lado, "\uE738", "Diminuir " + nome, true, () => s.Value -= passo);
+        lado.Children.Add(n);
+        Mini(lado, "\uE710", "Aumentar " + nome, true, () => s.Value += passo);
+        ((Button)lado.Children[2]).Margin = new Thickness(0);
+        lado.Children.Add(new TextBlock { Text = un, Width = 22, Foreground = Suave, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) });
+        d.Children.Add(lado);
+        d.Children.Add(new TextBlock { Text = nome, VerticalAlignment = VerticalAlignment.Center });
+        p.Children.Add(d);
+        s.ValueChanged += (_, _) => { mudar(s.Value); n.Text = $"{s.Value:0}"; Mudou(); };
+        p.Children.Add(s);
+    }
+
+    void Reg(Panel p, string nome, string chave, string valor, int padrao, params (string, int)[] ops) =>
+        Escolha(p, nome, Barra.Ler(chave, valor, padrao), v => barra.Definir(chave, valor, v), ops);
+
+    void Escolha<T>(Panel p, string rotulo, T atual, Action<T> mudar, params (string nome, T valor)[] ops)
+    {
+        var w = Linha(p, rotulo);
+        string grupo = Guid.NewGuid().ToString();
+        foreach (var (nome, valor) in ops)
+        {
+            var r = new RadioButton { Content = nome, Style = (Style)FindResource("Escolha"), GroupName = grupo, IsChecked = Equals(valor, atual), Margin = new Thickness(0, 0, 8, 6) };
+            r.Checked += (_, _) => mudar(valor);
+            w.Children.Add(r);
+        }
+    }
+
+    public static void BarraEscura(Window w)
+    {
+        int sim = 1;
+        DwmSetWindowAttribute(new WindowInteropHelper(w).Handle, 20, ref sim, 4);
+    }
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int t);
+}

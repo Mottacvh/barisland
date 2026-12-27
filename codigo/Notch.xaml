@@ -6,10 +6,13 @@
     <Border x:Name="Ilha" Background="Black" CornerRadius="0,0,16,16" Width="230" Height="30" ClipToBounds="True"
             HorizontalAlignment="Center" VerticalAlignment="Top" MouseEnter="Entrou" MouseLeave="Saiu" AllowDrop="True" Drop="Soltou" DragEnter="Entrou">
       <Grid>
-        <DockPanel x:Name="Mini" Margin="16,0" Height="30" VerticalAlignment="Top">
+        <DockPanel x:Name="Mini" Margin="16,0" Height="30" VerticalAlignment="Top" HorizontalAlignment="Center">
           <TextBlock x:Name="MiniHora" VerticalAlignment="Center" FontWeight="SemiBold"/>
           <TextBlock x:Name="MiniInfo" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"
-                     Foreground="{StaticResource Suave}" Margin="12,0,0,0"/>
+                     Foreground="{StaticResource Suave}" Margin="12,0,0,0">
+            <!-- Sem texto, some junto com a margem para a hora ficar no meio exato -->
+            <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>
+          </TextBlock>
         </DockPanel>
         <Grid x:Name="Cheio" Width="560" Height="280" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top">
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>

@@ -26,7 +26,7 @@ Programa grátis e de código aberto para **personalizar a barra de tarefas do W
 **Efeitos**
 - Ícones que crescem sozinhos ou em onda
 - Ao clicar: pular, pulsar, girar ou confete
-- Sombra ou neon em volta da barra, reflexo de luz e contorno arco-íris
+- Sombra ou brilho colorido em volta da barra, reflexo de luz e contorno arco-íris
 - Três jeitos de aparecer e sumir, com a velocidade que você quiser
 
 ![Efeitos da barra: confete, onda e neon](imagens/efeitos.png)

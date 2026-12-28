@@ -6,12 +6,12 @@ const faltam = new Set(); // textos sem tradução, para conferir
 // Textos do painel em inglês; em português valem os próprios nomes
 const EN = {"Início":"Home","Tamanho e cantos":"Size and corners","Posição":"Position","Cores":"Colors","Itens da barra":"Bar items","Efeitos":"Effects","Notch":"Notch","Ilha dinâmica":"Dynamic island","Barra do Windows":"Windows taskbar","Geral":"General",
 "Escolha um estilo pronto e depois ajuste do seu jeito.":"Pick a ready-made style, then adjust it your way.","Usar a barra nova":"Use the new bar","Fica no lugar da barra do Windows. Desligue para voltar à original.":"Takes the place of the Windows taskbar. Turn it off to go back.",
-"Estilos da barra":"Bar styles","Ilha":"Island","Cápsula":"Capsule","Clássica":"Classic","Lateral":"Side","Topo":"Top","Maçã":"Apple","Neon":"Neon","Cristal":"Crystal","Festa":"Party","Leve":"Light","Ajuste rápido":"Quick adjust","Arredondamento":"Roundness","Tamanho":"Size","Fundo (0% fica transparente)":"Background (0% is transparent)",
+"Estilos da barra":"Bar styles","Ilha":"Island","Cápsula":"Capsule","Clássica":"Classic","Lateral":"Side","Topo":"Top","Estilo Mac":"Mac style","Neon":"Neon","Cristal":"Crystal","Festa":"Party","Leve":"Light","Ajuste rápido":"Quick adjust","Arredondamento":"Roundness","Tamanho":"Size","Fundo (0% fica transparente)":"Background (0% is transparent)",
 "Temas de cor":"Color themes","Original":"Original","Vidro":"Glass","Noite":"Night","Oceano":"Ocean","Floresta":"Forest","Pôr do sol":"Sunset","A barra muda na hora.":"The bar changes right away.","Cantos da barra":"Bar corners","Tamanho da barra":"Bar size","Tamanho dos ícones dentro dela":"Icon size inside it","Espaço entre os ícones":"Space between icons",
 "Contorno":"Outline","Grossura":"Thickness","Cor do contorno":"Outline color","Suave":"Subtle","Mais cores":"More colors","A página abre espaço para a barra, igual às janelas no Windows.":"The page makes room for the bar, just like windows do.","Lugar na tela":"Place on the screen","Clique no lado da tela onde a barra deve ficar.":"Click the side of the screen where the bar should go.",
 "Em cima":"Top edge","Embaixo":"Bottom edge","Na esquerda":"Left edge","Na direita":"Right edge","Deslocar ao longo da borda":"Slide along the edge","Distância da borda":"Distance from the edge","Ocupar a borda inteira":"Fill the whole edge","A cor vale para a barra desta página.":"The color applies to the bar on this page.","Cor da barra":"Bar color","Padrão":"Default","Cor fixa":"Solid color","Degradê":"Gradient","Arco-íris":"Rainbow","Primeira cor":"First color","Segunda cor":"Second color",
 "Transparência":"Transparency","Fundo da barra":"Bar background","Cor dos botões e detalhes":"Color of buttons and details","O que aparece na barra nova.":"What shows on the new bar.","Mostrar":"Show","Desenho do botão Iniciar":"Start button icon","Quadrados":"Squares","Bolinhas":"Dots","Casa":"House","Estrela":"Star","Coração":"Heart","Raio":"Bolt","Relógio":"Clock","Segundos no relógio da barra":"Seconds on the clock","Relógio de 12 horas":"12-hour clock","Data":"Date","Marca de programa aberto":"Open app mark","Ponto":"Dot","Linha":"Line","Nenhuma":"None",
-"Passe o mouse e clique na barra para ver.":"Hover and click the bar to see them.","Ícones":"Icons","Com o mouse em cima":"On hover","Nada":"Nothing","Cresce":"Grow","Onda":"Wave","Quanto crescem":"How much they grow","Ao clicar":"On click","Pular":"Jump","Pulsar":"Pulse","Girar":"Spin","Confete":"Confetti","Em volta da barra":"Around the bar","Sombra":"Shadow","Força":"Strength","Cor do neon":"Neon color","Cor de destaque":"Accent color","Na barra":"On the bar","Reflexo de luz":"Light sweep","Um brilho passa pela barra de tempos em tempos.":"A glow crosses the bar every few seconds.","Contorno arco-íris girando":"Spinning rainbow outline",
+"Passe o mouse e clique na barra para ver.":"Hover and click the bar to see them.","Ícones":"Icons","Com o mouse em cima":"On hover","Nada":"Nothing","Cresce":"Grow","Onda":"Wave","Quanto crescem":"How much they grow","Ao clicar":"On click","Pular":"Jump","Pulsar":"Pulse","Girar":"Spin","Confete":"Confetti","Em volta da barra":"Around the bar","Sombra":"Shadow","Força":"Strength","Brilho":"Glow","Cor do brilho":"Glow color","Contorno da mesma cor":"Matching outline","A linha em volta da barra acompanha a cor do brilho.":"The line around the bar follows the glow color.","Cor de destaque":"Accent color","Na barra":"On the bar","Reflexo de luz":"Light sweep","Um brilho passa pela barra de tempos em tempos.":"A glow crosses the bar every few seconds.","Contorno arco-íris girando":"Spinning rainbow outline",
 "Preso no topo da tela, com música, relógio, notas e sistema.":"Attached to the top of the screen, with music, clock, notes and system.","Usar o notch":"Use the notch","Desliga a ilha dinâmica, porque os dois ficam no mesmo lugar.":"Turns the dynamic island off, because they share the same spot.","Tamanho e cor":"Size and color","Largura":"Width","Altura":"Height","Fundo":"Background","Uma pílula solta no topo, que cresce sozinha para mostrar o que está acontecendo.":"A floating pill at the top that grows by itself to show what is going on.","Usar a ilha dinâmica":"Use the dynamic island","Desliga o notch, porque os dois ficam no mesmo lugar.":"Turns the notch off, because they share the same spot.","Distância do topo":"Distance from the top","Testar os avisos":"Try the alerts","Música":"Music","Volume":"Volume","Carregador":"Charger","Timer":"Timer",
 "Aqui o programa muda a barra original do Windows. Um site não consegue mexer nela, então isto só funciona no programa.":"Here the app changes the original Windows taskbar. A website can't touch it, so this only works in the app.","No programa dá para mudar":"In the app you can change","Posição e tamanho dos ícones":"Icon position and size","Caixa de pesquisa":"Search box","Juntar janelas do mesmo programa":"Grouping windows of the same app","Tema claro ou escuro":"Light or dark theme","Ocultar automaticamente":"Auto-hide","Atalhos do teclado":"Keyboard shortcuts","No programa, funcionam em qualquer janela.":"In the app, they work from any window.","esconde ou mostra a barra":"hides or shows the bar","abre o notch ou a ilha":"opens the notch or the island","Iniciar junto com o Windows":"Start with Windows","No programa, uma chave aqui faz a barra aparecer sozinha ao ligar o computador.":"In the app, a switch here makes the bar show up by itself when the computer starts.","Voltar atrás":"Go back","Deixar a página como estava":"Reset this page"};
 const t = s => { if (!ingles) return s; if (!(s in EN)) faltam.add(s); return EN[s] ?? s; };
@@ -36,16 +36,16 @@ const svg = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</sv
 // ---------- como a barra e a ilha estão ----------
 const zero = () => ({
   ativa: true, estilo: 'Ilha', borda: 'baixo', tam: 44, canto: 70, margem: 10, espaco: 6, inteira: false, lugar: 50, icone: 56, fundo: 88,
-  modo: 'padrao', cor: '#2563eb', cor2: '#db2777', destaque: '#7c3aed', fio: 1, fioCor: '', gira: false, zoom: 'icone', forca: 20, clique: 'pular', aura: 'nenhuma', auraForca: 50, auraCor: '', luz: false,
+  modo: 'padrao', cor: '#2563eb', cor2: '#db2777', destaque: '#7c3aed', fio: 1, fioCor: '', gira: false, zoom: 'icone', forca: 20, clique: 'pular', aura: 'nenhuma', auraForca: 50, auraCor: '', fioBrilho: false, luz: false,
   iniciar: 'quadrados', relogio: true, segundos: false, h12: ingles, data: true, marca: 'ponto',
   topo: 'ilha', iLarg: 230, iAlt: 30, iDist: 8, iFundo: 100, iCor: '#000000', nLarg: 230, nAlt: 30, nCanto: 55, nFundo: 100, nCor: '#000000'
 });
 let D = zero();
-const limpo = { lugar: 50, fundo: 88, fio: 1, fioCor: '', gira: false, zoom: 'icone', forca: 20, clique: 'pular', aura: 'nenhuma', auraForca: 50, auraCor: '', luz: false, marca: 'ponto' };
+const limpo = { lugar: 50, fundo: 88, fio: 1, fioCor: '', gira: false, zoom: 'icone', forca: 20, clique: 'pular', aura: 'nenhuma', auraForca: 50, auraCor: '', fioBrilho: false, luz: false, marca: 'ponto' };
 const estilos = [ // os mesmos do programa
   ['Ilha', 'baixo', 44, 70, 10, 6, false], ['Cápsula', 'baixo', 38, 100, 8, 2, false], ['Clássica', 'baixo', 40, 0, 0, 4, true], ['Lateral', 'esquerda', 44, 70, 10, 6, false], ['Topo', 'cima', 34, 55, 6, 4, true],
-  ['Maçã', 'baixo', 50, 60, 8, 4, false, { zoom: 'onda', forca: 45, fundo: 60, aura: 'sombra' }, '#94a3b8'],
-  ['Neon', 'baixo', 44, 100, 16, 6, false, { aura: 'neon', auraForca: 80, auraCor: '#d946ef', fio: 2, fioCor: '#d946ef', fundo: 95, clique: 'pulsar' }, '#d946ef'],
+  ['Estilo Mac', 'baixo', 50, 60, 8, 4, false, { zoom: 'onda', forca: 45, fundo: 60, aura: 'sombra' }, '#94a3b8'],
+  ['Neon', 'baixo', 44, 100, 16, 6, false, { aura: 'neon', auraForca: 80, auraCor: '#d946ef', fio: 2, fioBrilho: true, fundo: 95, clique: 'pulsar' }, '#d946ef'],
   ['Cristal', 'baixo', 44, 80, 12, 8, false, { fundo: 30, luz: true, aura: 'sombra', auraForca: 30 }, '#67e8f9'],
   ['Festa', 'baixo', 46, 100, 14, 6, false, { gira: true, fio: 3, clique: 'confete', zoom: 'onda' }, '#facc15'],
   ['Leve', 'baixo', 32, 50, 4, 10, false, { fundo: 0, fio: 0, marca: 'linha' }, '#a1a1aa']
@@ -71,9 +71,9 @@ function pintar() {
   const escuro = d.modo === 'cor' && clara(d.cor) && d.fundo > 50;
   v('--tinta', escuro ? '#17171c' : '#fff');
   v('--ini', d.modo === 'padrao' && !clara(D.destaque) ? `color-mix(in srgb,${D.destaque} 72%,#fff)` : d.modo === 'padrao' ? D.destaque : 'currentColor');
-  v('--fio', d.fio + 'px'); v('--fio-cor', d.fioCor || '#ffffff38');
-  const f = d.auraForca / 100, ac = d.auraCor || D.destaque;
-  v('--aura', d.aura === 'neon' ? `drop-shadow(0 0 ${4 + 14 * f}px ${ac})` : d.aura === 'sombra' ? `drop-shadow(0 ${3 + 6 * f}px ${6 + 16 * f}px rgb(0 0 0/${0.3 + 0.6 * f}))` : 'none');
+  v('--fio', d.fio + 'px'); v('--fio-cor', (d.fioBrilho && d.aura === 'neon' ? d.auraCor || D.destaque : d.fioCor) || '#ffffff38');
+  const f = Math.min(d.auraForca, 100) / 100, mais = Math.max(d.auraForca - 100, 0) / 100, ac = d.auraCor || D.destaque;
+  v('--aura', d.aura === 'neon' ? `drop-shadow(0 0 ${4 + 14 * f}px ${ac})` + (mais ? ` drop-shadow(0 0 7px color-mix(in srgb,${ac} ${mais * 100}%,transparent))` : '') : d.aura === 'sombra' ? `drop-shadow(0 ${3 + 6 * f}px ${6 + 16 * f}px rgb(0 0 0/${0.3 + 0.6 * f}))` + (mais ? ` drop-shadow(0 0 7px rgb(0 0 0/${mais}))` : '') : 'none');
   dock.className = 'dock ' + { ponto: 'ponto', linha: 'linha-m', nenhuma: 'nenhuma' }[d.marca] + (d.gira ? ' gira' : '') + (d.luz ? ' luz' : '');
   // Lugar: anda ao longo da borda e fica à distância pedida dela
   const s = dock.style, m = d.margem + 'px', p = d.lugar / 100;
@@ -213,7 +213,7 @@ function opcoes(nome, campo, lista) {
 function cores(nome, campo, lista, vazio, ao) {
   rotulo(nome);
   const l = linha(nome || atual), usar = v => { D[campo] = v; ao?.(); };
-  if (vazio) { const b = criar('button', 'op', t(vazio)); b.type = 'button'; b.id = 'v-' + campo; b.setAttribute('aria-pressed', !D[campo]); b.onclick = () => { D[campo] = ''; refazer(); }; l.append(b); }
+  if (vazio) { const b = criar('button', 'op', t(vazio)); b.type = 'button'; b.id = 'v-' + campo; b.setAttribute('aria-pressed', !D[campo]); b.onclick = () => { D[campo] = ''; if (campo === 'fioCor') D.fioBrilho = false; refazer(); }; l.append(b); }
   for (const v of lista) {
     const b = criar('button', 'bola');
     b.type = 'button'; b.id = `b-${campo}-${v}`; b.style.setProperty('--c', v); b.setAttribute('aria-label', v); b.setAttribute('aria-pressed', D[campo] === v);
@@ -260,7 +260,7 @@ const paginas = {
     cabeca('Tamanho e cantos', 'A barra muda na hora.');
     cartao('Tamanho'); regua('Tamanho da barra', 'tam', 24, 80, 'px'); regua('Tamanho dos ícones dentro dela', 'icone', 40, 100, '%'); regua('Espaço entre os ícones', 'espaco', 0, 30, 'px');
     cartao('Arredondamento'); regua('Cantos da barra', 'canto', 0, 100, '%');
-    cartao('Contorno'); regua('Grossura', 'fio', 0, 6, 'px'); cores('Cor do contorno', 'fioCor', paleta, 'Suave', () => { if (!D.fio) D.fio = 2; });
+    cartao('Contorno'); regua('Grossura', 'fio', 0, 6, 'px'); cores('Cor do contorno', 'fioCor', paleta, 'Suave', () => { D.fioBrilho = false; if (!D.fio) D.fio = 2; });
   },
   'Posição'() {
     cabeca('Posição', 'A página abre espaço para a barra, igual às janelas no Windows.');
@@ -293,9 +293,9 @@ const paginas = {
     cabeca('Efeitos', 'Passe o mouse e clique na barra para ver.');
     cartao('Ícones'); opcoes('Com o mouse em cima', 'zoom', [['Nada', 'nada'], ['Cresce', 'icone'], ['Onda', 'onda']]); regua('Quanto crescem', 'forca', 5, 100, '%');
     opcoes('Ao clicar', 'clique', [['Nada', 'nenhum'], ['Pular', 'pular'], ['Pulsar', 'pulsar'], ['Girar', 'girar'], ['Confete', 'confete']]);
-    cartao('Em volta da barra'); opcoes(null, 'aura', [['Nada', 'nenhuma'], ['Sombra', 'sombra'], ['Neon', 'neon']]);
-    if (D.aura !== 'nenhuma') regua('Força', 'auraForca', 5, 100, '%');
-    if (D.aura === 'neon') cores('Cor do neon', 'auraCor', paleta, 'Cor de destaque');
+    cartao('Em volta da barra'); opcoes(null, 'aura', [['Nada', 'nenhuma'], ['Sombra', 'sombra'], ['Brilho', 'neon']]);
+    if (D.aura !== 'nenhuma') regua('Força', 'auraForca', 5, 200, '%');
+    if (D.aura === 'neon') { cores('Cor do brilho', 'auraCor', paleta, 'Cor de destaque'); chave('Contorno da mesma cor', 'fioBrilho', 'A linha em volta da barra acompanha a cor do brilho.', v => { D.fioBrilho = v; if (v && !D.fio) D.fio = 2; }, D.fioBrilho && D.fio > 0); }
     cartao('Na barra'); chave('Reflexo de luz', 'luz', 'Um brilho passa pela barra de tempos em tempos.'); chave('Contorno arco-íris girando', 'gira');
   },
   'Notch'() {

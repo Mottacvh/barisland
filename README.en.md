@@ -22,7 +22,7 @@ Free and open source app to **customize the Windows 11 taskbar**: change its col
 **Effects**
 - Icons that grow one by one or in a wave
 - On click: jump, pulse, spin or confetti
-- Shadow, neon, light sweep and rainbow border
+- Shadow, colored glow, light sweep and rainbow border
 
 ![Taskbar effects: confetti, wave and neon](imagens/efeitos.png)
 

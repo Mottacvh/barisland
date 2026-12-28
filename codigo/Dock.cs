@@ -43,6 +43,7 @@ public class Dock : Window
     readonly TranslateTransform desliza = new();
     readonly ScaleTransform encolhe = new();
     internal readonly Canvas grupo = new(), festa = new() { IsHitTestVisible = false };
+    readonly Border auraBase = new();
     internal readonly Border aura = new() { IsHitTestVisible = false, CacheMode = new BitmapCache() };
     readonly Border luz = new() { IsHitTestVisible = false, Visibility = Visibility.Collapsed };
     readonly RotateTransform giro = new() { CenterX = .5, CenterY = .5 };
@@ -86,6 +87,7 @@ public class Dock : Window
         ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; ShowActivated = false; Topmost = true;
         Foreground = Brushes.White; FontFamily = new FontFamily("Segoe UI"); FontSize = 12;
         grupo.RenderTransform = new TransformGroup { Children = { encolhe, desliza } };
+        aura.Child = auraBase;
         grupo.Children.Add(aura); grupo.Children.Add(caixa); grupo.Children.Add(luz);
         // Canvas não espreme nem corta a barra enquanto ela muda de tamanho
         Content = new Canvas { Children = { grupo, festa } };
@@ -350,19 +352,26 @@ public class Dock : Window
         encolhe.CenterY = py + (D.Borda == "cima" ? 0 : D.Borda == "baixo" ? h : h / 2);
         foreach (var e in new[] { caixa, aura, luz }) { Canvas.SetLeft(e, px); Canvas.SetTop(e, py); }
         aura.Width = luz.Width = w; aura.Height = luz.Height = h;
-        aura.CornerRadius = luz.CornerRadius = caixa.CornerRadius;
+        auraBase.CornerRadius = luz.CornerRadius = caixa.CornerRadius;
         Aura(w, h);
     }
 
     // ---------- efeitos ----------
+    Color CorBrilho => Barra.LerCor(D.AuraCor.Length > 0 ? D.AuraCor : cfg.Destaque);
+
     void Aura(double w, double h)
     {
-        if (D.Aura == "nenhuma" || w <= 0 || h <= 0) { aura.Visibility = Visibility.Collapsed; aura.Effect = null; return; }
+        if (D.Aura == "nenhuma" || w <= 0 || h <= 0) { aura.Visibility = Visibility.Collapsed; aura.Effect = auraBase.Effect = null; return; }
         bool neon = D.Aura == "neon";
-        var cor = !neon ? Colors.Black : D.AuraCor.Length > 0 ? Barra.LerCor(D.AuraCor) : Barra.LerCor(cfg.Destaque);
+        var cor = neon ? CorBrilho : Colors.Black;
+        double forca = Math.Min(D.AuraForca, 100), extra = Math.Max(D.AuraForca - 100, 0) / 100.0;
         aura.Visibility = Visibility.Visible;
-        aura.Background = new SolidColorBrush(cor);
-        aura.Effect = new DropShadowEffect { Color = cor, BlurRadius = 8 + D.AuraForca * 0.32, ShadowDepth = neon ? 0 : 3, Direction = 270, Opacity = neon ? 1 : 0.35 + D.AuraForca * 0.006 };
+        auraBase.Background = new SolidColorBrush(cor);
+        // O efeito do WPF escurece a cor (lê o valor linear como se fosse o comum). Assim ela sai igual à escolhida
+        var luzCor = Color.FromScRgb(1, cor.R / 255f, cor.G / 255f, cor.B / 255f);
+        auraBase.Effect = new DropShadowEffect { Color = luzCor, BlurRadius = 8 + forca * 0.32, ShadowDepth = neon ? 0 : 3, Direction = 270, Opacity = neon ? 1 : 0.35 + forca * 0.006 };
+        // Acima de 100% uma segunda camada reforça a luz sem espalhar muito: a área acesa recebe os cliques da janela de trás
+        aura.Effect = extra > 0 ? new DropShadowEffect { Color = luzCor, BlurRadius = 14, ShadowDepth = 0, Opacity = extra } : null;
         // Só o lado de fora aparece, para não manchar o fundo transparente
         aura.Clip = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(-60, -60, w + 120, h + 120)), Contorno(w, h, caixa.CornerRadius));
     }
@@ -564,6 +573,7 @@ public class Dock : Window
             for (int n = 0; n < cs.Length; n++) arco.GradientStops.Add(new GradientStop(Barra.LerCor(cs[n]), n / 5.0));
             caixa.BorderBrush = arco;
         }
+        else if (D.ContornoBrilho && D.Aura == "neon") caixa.BorderBrush = new SolidColorBrush(CorBrilho);
         else caixa.BorderBrush = new SolidColorBrush(string.IsNullOrEmpty(D.ContornoCor) ? (D.TextoEscuro ? Color.FromArgb(45, 0, 0, 0) : Color.FromArgb(45, 255, 255, 255)) : Barra.LerCor(D.ContornoCor));
     }
 

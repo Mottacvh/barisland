@@ -55,6 +55,7 @@ public class DockCfg
     public string Aura { get; set; } = "nenhuma";     // nenhuma, sombra, neon
     public int AuraForca { get; set; } = 50;
     public string AuraCor { get; set; } = "";         // vazio = cor de destaque
+    public bool ContornoBrilho { get; set; }          // o contorno acompanha a cor do brilho
     public bool Luz { get; set; }                     // reflexo que passa pela barra
     public bool ContornoGira { get; set; }            // contorno arco-íris em movimento
     public bool CorViva { get; set; }                 // não escurece a cor escolhida
@@ -73,7 +74,7 @@ public class DockCfg
         var n = new DockCfg();
         Folga = n.Folga; Icone = n.Icone; IconeCanto = n.IconeCanto; ContornoPx = n.ContornoPx; ContornoCor = n.ContornoCor;
         Zoom = n.Zoom; ZoomForca = n.ZoomForca; Onda = n.Onda; Clique = n.Clique; Entrada = n.Entrada; Velocidade = n.Velocidade;
-        Aura = n.Aura; AuraForca = n.AuraForca; AuraCor = n.AuraCor; Luz = n.Luz; ContornoGira = n.ContornoGira;
+        Aura = n.Aura; AuraForca = n.AuraForca; AuraCor = n.AuraCor; ContornoBrilho = n.ContornoBrilho; Luz = n.Luz; ContornoGira = n.ContornoGira;
         CorViva = n.CorViva; TextoEscuro = n.TextoEscuro; CantosSeparados = false; Fundo = n.Fundo; Marca = n.Marca;
     }
 
@@ -88,7 +89,7 @@ public class DockCfg
         if (Arredondar is int r) Arredondar = I(r, 0, 100);
         Cantos = Cantos?.Length == 4 ? Cantos.Select(x => I(x, 0, 100)).ToArray() : new[] { 70, 70, 70, 70 };
         Folga = I(Folga, 0, 30); Icone = I(Icone, 40, 100); IconeCanto = I(IconeCanto, 0, 100); ContornoPx = I(ContornoPx, 0, 6);
-        ZoomForca = I(ZoomForca, 5, 100); Demora = I(Demora, 100, 3000); Velocidade = I(Velocidade, 50, 1000); AuraForca = I(AuraForca, 5, 100);
+        ZoomForca = I(ZoomForca, 5, 100); Demora = I(Demora, 100, 3000); Velocidade = I(Velocidade, 50, 1000); AuraForca = I(AuraForca, 5, 200);
         ContornoCor ??= ""; AuraCor ??= "";
         Marca = U(Marca, "ponto", "linha", "nenhuma");
         Clique = U(Clique, "nenhum", "pular", "pulsar", "girar", "confete");

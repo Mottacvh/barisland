@@ -56,17 +56,17 @@ public partial class Painel : Window
 
         var estilos = Cartao("Estilos da barra");
         var g = Linha(estilos);
-        void E(string nome, string borda, int tam, int canto, int margem, int espaco, bool inteira, Action<DockCfg> mais = null, string cor = null) => Estilo(g, nome, borda, tam, canto, margem, espaco, inteira, mais, cor);
-        E("Ilha", "baixo", 44, 70, 10, 6, false);
-        E("Cápsula", "baixo", 38, 100, 8, 2, false);
-        E("Clássica", "baixo", 40, 0, 0, 4, true);
-        E("Lateral", "esquerda", 44, 70, 10, 6, false);
-        E("Topo", "cima", 34, 55, 6, 4, true);
-        E("Maçã", "baixo", 50, 60, 8, 4, false, d => { d.Onda = true; d.ZoomForca = 45; d.Fundo = 60; d.Clique = "pular"; d.Aura = "sombra"; }, "#94A3B8");
-        E("Neon", "baixo", 44, 100, 16, 6, false, d => { d.Aura = "neon"; d.AuraForca = 80; d.AuraCor = "#D946EF"; d.ContornoPx = 2; d.ContornoCor = "#D946EF"; d.Fundo = 95; d.Clique = "pulsar"; }, "#D946EF");
-        E("Cristal", "baixo", 44, 80, 12, 8, false, d => { d.Fundo = 30; d.Luz = true; d.Entrada = "sumir"; d.Aura = "sombra"; d.AuraForca = 30; }, "#67E8F9");
-        E("Festa", "baixo", 46, 100, 14, 6, false, d => { d.ContornoGira = true; d.ContornoPx = 3; d.Clique = "confete"; d.Entrada = "crescer"; d.Onda = true; }, "#FACC15");
-        E("Leve", "baixo", 32, 50, 4, 10, false, d => { d.Fundo = 0; d.ContornoPx = 0; d.Marca = "linha"; d.Entrada = "sumir"; }, "#A1A1AA");
+        void E(string nome, string borda, int tam, int canto, int margem, int espaco, bool inteira, Action<DockCfg> mais = null, string cor = null, string faz = null) => Estilo(g, nome, borda, tam, canto, margem, espaco, inteira, mais, cor, faz);
+        E("Ilha", "baixo", 44, 70, 10, 6, false, faz: "Barra solta e arredondada, um pouco acima da borda.");
+        E("Cápsula", "baixo", 38, 100, 8, 2, false, faz: "Menor, com as pontas bem redondas e os ícones juntinhos.");
+        E("Clássica", "baixo", 40, 0, 0, 4, true, faz: "Encostada embaixo e de ponta a ponta, como a do Windows.");
+        E("Lateral", "esquerda", 44, 70, 10, 6, false, faz: "Em pé, no lado esquerdo da tela.");
+        E("Topo", "cima", 34, 55, 6, 4, true, faz: "Fina e de ponta a ponta, no alto da tela.");
+        E("Estilo Mac", "baixo", 50, 60, 8, 4, false, d => { d.Onda = true; d.ZoomForca = 45; d.Fundo = 60; d.Clique = "pular"; d.Aura = "sombra"; }, "#94A3B8", "Parecida com a do Mac: os ícones crescem em onda e pulam no clique.");
+        E("Neon", "baixo", 44, 100, 16, 6, false, d => { d.Aura = "neon"; d.AuraForca = 80; d.AuraCor = "#D946EF"; d.ContornoPx = 2; d.ContornoBrilho = true; d.Fundo = 95; d.Clique = "pulsar"; }, "#D946EF", "Brilho colorido em volta. A cor e a força mudam em Efeitos.");
+        E("Cristal", "baixo", 44, 80, 12, 8, false, d => { d.Fundo = 30; d.Luz = true; d.Entrada = "sumir"; d.Aura = "sombra"; d.AuraForca = 30; }, "#67E8F9", "Bem transparente, com um reflexo de luz que passa pela barra.");
+        E("Festa", "baixo", 46, 100, 14, 6, false, d => { d.ContornoGira = true; d.ContornoPx = 3; d.Clique = "confete"; d.Entrada = "crescer"; d.Onda = true; }, "#FACC15", "Contorno arco-íris girando e confete ao clicar.");
+        E("Leve", "baixo", 32, 50, 4, 10, false, d => { d.Fundo = 0; d.ContornoPx = 0; d.Marca = "linha"; d.Entrada = "sumir"; }, "#A1A1AA", "Pequena e sem fundo: só os ícones aparecem.");
         if (antes != null) Botao(Linha(estilos), "Desfazer a última troca", () => { var v = antes; antes = null; cfg.UsarEstilo(v); App.Destacar(cfg.Destaque); barra.Aplicar(); Mudou(); Redesenhar(); });
 
         if (D.Ativa)
@@ -136,7 +136,7 @@ public partial class Painel : Window
 
     Estilo antes; // para desfazer a última troca
 
-    void Estilo(Panel p, string nome, string borda, int tam, int canto, int margem, int espaco, bool inteira, Action<DockCfg> mais, string cor)
+    void Estilo(Panel p, string nome, string borda, int tam, int canto, int margem, int espaco, bool inteira, Action<DockCfg> mais, string cor, string faz)
     {
         // Miniatura da tela com a barra no lugar
         bool vert = borda is "esquerda" or "direita";
@@ -149,8 +149,9 @@ public partial class Painel : Window
         var s = new StackPanel();
         s.Children.Add(new Border { Width = 86, Height = 54, CornerRadius = new CornerRadius(6), Background = Cor("#3A3A46"), Child = mini });
         s.Children.Add(new TextBlock { Text = nome, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 7, 0, 0) });
-        var b = new Button { Content = s, Padding = new Thickness(9), Margin = new Thickness(0, 0, 8, 8), Background = Cor("#26262E") };
-        AutomationProperties.SetName(b, "Estilo " + nome);
+        var b = new Button { Content = s, Padding = new Thickness(9), Margin = new Thickness(0, 0, 8, 8), Background = Cor("#26262E"), ToolTip = faz };
+        AutomationProperties.SetName(b, nome.StartsWith("Estilo") ? nome : "Estilo " + nome);
+        AutomationProperties.SetHelpText(b, faz ?? "");
         b.Click += (_, _) =>
         {
             antes = cfg.TirarEstilo("antes");
@@ -191,8 +192,8 @@ public partial class Painel : Window
         c = Cartao("Contorno");
         Regua(c, "Grossura", 0, 6, "px", D.ContornoPx, v => D.ContornoPx = (int)v);
         var l = Linha(c, "Cor do contorno");
-        Botao(l, "Suave", () => { D.ContornoCor = ""; Mudou(); });
-        Paleta(l, () => D.ContornoCor, v => { D.ContornoCor = v; if (D.ContornoPx == 0) D.ContornoPx = 2; Mudou(); Redesenhar(); }, v => { D.ContornoCor = v; if (D.ContornoPx == 0) D.ContornoPx = 2; mudouDock(); });
+        Botao(l, "Suave", () => { D.ContornoCor = ""; D.ContornoBrilho = false; Mudou(); });
+        Paleta(l, () => D.ContornoCor, v => { D.ContornoCor = v; D.ContornoBrilho = false; if (D.ContornoPx == 0) D.ContornoPx = 2; Mudou(); Redesenhar(); }, v => { D.ContornoCor = v; D.ContornoBrilho = false; if (D.ContornoPx == 0) D.ContornoPx = 2; mudouDock(); });
     }
 
     void Posicao()
@@ -234,13 +235,14 @@ public partial class Painel : Window
         Escolha(c, "Ao clicar", D.Clique, v => { D.Clique = v; Mudou(); }, ("Nada", "nenhum"), ("Pular", "pular"), ("Pulsar", "pulsar"), ("Girar", "girar"), ("Confete", "confete"));
 
         c = Cartao("Em volta da barra");
-        Escolha(c, null, D.Aura, v => { D.Aura = v; Mudou(); Redesenhar(); }, ("Nada", "nenhuma"), ("Sombra", "sombra"), ("Neon", "neon"));
-        if (D.Aura != "nenhuma") Regua(c, "Força", 5, 100, "%", D.AuraForca, v => D.AuraForca = (int)v);
+        Escolha(c, null, D.Aura, v => { D.Aura = v; Mudou(); Redesenhar(); }, ("Nada", "nenhuma"), ("Sombra", "sombra"), ("Brilho", "neon"));
+        if (D.Aura != "nenhuma") Regua(c, "Força", 5, 200, "%", D.AuraForca, v => D.AuraForca = (int)v);
         if (D.Aura == "neon")
         {
-            var l = Linha(c, "Cor do neon");
+            var l = Linha(c, "Cor do brilho");
             Botao(l, "Cor de destaque", () => { D.AuraCor = ""; Mudou(); });
             Paleta(l, () => D.AuraCor, v => { D.AuraCor = v; Mudou(); }, v => { D.AuraCor = v; mudouDock(); });
+            Chave(c, "Contorno da mesma cor", "A linha em volta da barra acompanha a cor do brilho.", D.ContornoBrilho && D.ContornoPx > 0, v => { D.ContornoBrilho = v; if (v && D.ContornoPx == 0) D.ContornoPx = 2; Mudou(); });
         }
 
         c = Cartao("Na barra");
